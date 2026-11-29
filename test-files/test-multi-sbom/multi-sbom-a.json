@@ -1,0 +1,34 @@
+
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "name": "application-a",
+      "version": "1.0.0",
+      "bom-ref": "pkg:npm/application-a@1.0.0",
+      "purl": "pkg:npm/application-a@1.0.0"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "lodash",
+      "version": "4.17.20",
+      "bom-ref": "pkg:npm/lodash@4.17.20",
+      "purl": "pkg:npm/lodash@4.17.20"
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "pkg:npm/application-a@1.0.0",
+      "dependsOn": ["pkg:npm/lodash@4.17.20"]
+    },
+    {
+      "ref": "pkg:npm/lodash@4.17.20",
+      "dependsOn": []
+    }
+  ]
+}

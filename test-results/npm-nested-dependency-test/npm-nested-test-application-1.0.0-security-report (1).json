@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-24T14:55:37.788Z",
-  "sbomId": "4:77ebe7e0-220f-4804-aa1c-5ffad78600cb:211",
+  "generatedAt": "2026-11-29T16:02:37.576Z",
+  "sbomId": "4:77ebe7e0-220f-4804-aa1c-5ffad78600cb:215",
   "component": {
     "id": "pkg:npm/npm-nested-test-application@1.0.0",
     "name": "npm-nested-test-application",
@@ -22,7 +22,7 @@
     "impactedComponents": []
   },
   "craValidation": {
-    "compliant": false,
+    "compliant": true,
     "results": [
       {
         "ruleId": "CRA-001",
@@ -47,22 +47,22 @@
       {
         "ruleId": "CRA-003",
         "ruleName": "Dependency Analysis",
-        "passed": false,
-        "message": "Dependency information is missing.",
+        "passed": true,
+        "message": "Dependency information is available.",
         "expected": "Dependency relationships should be available for the SBOM components.",
-        "actual": "No dependency relationships were detected.",
-        "failureReason": "The system could not find dependency relationships in the SBOM graph.",
-        "suggestedAction": "Check the SBOM dependencies section, verify that dependency references match component identifiers, and confirm that relationships were stored in Neo4j."
+        "actual": "Dependency information is available.",
+        "failureReason": null,
+        "suggestedAction": null
       },
       {
         "ruleId": "CRA-004",
         "ruleName": "Vulnerability Impact Analysis",
-        "passed": false,
-        "message": "Vulnerability impact analysis is missing.",
+        "passed": true,
+        "message": "Vulnerability impact analysis is available.",
         "expected": "Vulnerability impact analysis should complete and return a valid result.",
-        "actual": "Impact analysis is unavailable.",
-        "failureReason": "The system could not confirm that vulnerability impact analysis completed successfully.",
-        "suggestedAction": "Check the impact analysis service, component identifiers, dependency relationships, and backend logs."
+        "actual": "Impact analysis is available.",
+        "failureReason": null,
+        "suggestedAction": null
       },
       {
         "ruleId": "CRA-005",

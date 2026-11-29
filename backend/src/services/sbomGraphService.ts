@@ -151,3 +151,71 @@ export async function getComponentMetadata(
     await session.close();
   }
 }
+
+
+export async function deleteSBOM(
+  sbomId: string
+): Promise<boolean> {
+  const session = neo4jDriver.session();
+
+  try {
+    return await session.executeWrite(async (tx) => {
+      // Find the SBOM and collect its component IDs.
+      const result = await tx.run(
+        `
+        MATCH (s:SBOM)
+        WHERE elementId(s) = $sbomId
+
+        OPTIONAL MATCH (s)-[:CONTAINS]->(c:Component)
+
+        WITH s, collect(DISTINCT c.id) AS componentIds
+
+        // Remove only dependency relationships belonging to this SBOM.
+        OPTIONAL MATCH ()-[r:DEPENDS_ON {sbomId: $sbomId}]-()
+        DELETE r
+
+        WITH s, componentIds
+
+        // Delete the SBOM node.
+        DETACH DELETE s
+
+        RETURN componentIds
+        `,
+        { sbomId }
+      );
+
+      // SBOM does not exist.
+      if (result.records.length === 0) {
+        return false;
+      }
+
+      const componentIds = result.records[0].get(
+        "componentIds"
+      ) as string[];
+
+      // Delete only components that are no longer used.
+      for (const componentId of componentIds) {
+        await tx.run(
+          `
+          MATCH (c:Component {id: $componentId})
+
+          WHERE NOT EXISTS {
+            MATCH (:SBOM)-[:CONTAINS]->(c)
+          }
+
+          AND NOT EXISTS {
+            MATCH (c)-[:DEPENDS_ON]-()
+          }
+
+          DELETE c
+          `,
+          { componentId }
+        );
+      }
+
+      return true;
+    });
+  } finally {
+    await session.close();
+  }
+}

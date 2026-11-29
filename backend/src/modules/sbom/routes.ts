@@ -6,7 +6,10 @@ import { detectSBOMFormat } from "./formatDetector.js";
 import { validateSBOM } from "./validator.js";
 import { parseSBOM } from "./parser.js";
 import { normalizeSBOM } from "./normalizer.js";
-import { storeSBOM } from "../../services/sbomGraphService.js";
+import {
+  storeSBOM,
+  deleteSBOM,
+} from "../../services/sbomGraphService.js";
 
 
 const router = Router();
@@ -79,6 +82,42 @@ router.post("/upload", upload.single("sbom"), async (req, res, next) => {
 
     res.status(400).json({
       error: "Invalid JSON SBOM file",
+    });
+  }
+});
+
+
+router.delete("/:sbomId", async (req, res) => {
+  try {
+    const { sbomId } = req.params;
+
+    if (!sbomId) {
+      return res.status(400).json({
+        status: "ERROR",
+        message: "SBOM ID is required",
+      });
+    }
+
+    const deleted = await deleteSBOM(sbomId);
+
+    if (!deleted) {
+      return res.status(404).json({
+        status: "ERROR",
+        message: "SBOM not found",
+      });
+    }
+
+    return res.status(200).json({
+      status: "OK",
+      message: "SBOM deleted successfully",
+      sbomId,
+    });
+  } catch (error) {
+    console.error("SBOM deletion failed:", error);
+
+    return res.status(500).json({
+      status: "ERROR",
+      message: "Failed to delete SBOM",
     });
   }
 });
