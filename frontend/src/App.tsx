@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -23,7 +23,11 @@ function App() {
   const [reportMessage, setReportMessage] = useState("");
   const [reportResult, setReportResult] = useState<unknown>(null);
   const [sbomId, setSbomId] = useState("");
-
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteMessage, setDeleteMessage] = useState("");
+  const [deleteSuccess, setDeleteSuccess] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  
   function handleComponentSelect(selectedId: string) {
     const selected = getUploadedComponents().find(
       (component) => component.id === selectedId
@@ -131,6 +135,63 @@ function App() {
       setIsSuccess(false);
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleDeleteSBOM() {
+    if (!sbomId) {
+      setDeleteMessage("SBOM ID is missing.");
+      setDeleteSuccess(false);
+      return;
+    }
+
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this SBOM? This action cannot be undone."
+    );
+
+    if (!confirmed) return;
+
+    setDeleteLoading(true);
+    setDeleteMessage("");
+    setDeleteSuccess(false);
+
+    try {
+      const response = await fetch(
+        `http://localhost:5000/api/sboms/${encodeURIComponent(sbomId)}`,
+        { method: "DELETE" }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setDeleteMessage(data.message ?? "SBOM deletion failed.");
+        return;
+      }
+
+      setDeleteMessage("SBOM deleted successfully.");
+      setDeleteSuccess(true);
+
+      // Clear the deleted SBOM from the frontend.
+      setSbomId("");
+      setResult(null);
+      setFile(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      setComponentId("");
+      setPackageName("");
+      setPackageVersion("");
+      setAnalysisResult(null);
+      setAnalysisMessage("");
+      setReportResult(null);
+      setReportMessage("");
+      setMessage("");
+      setIsSuccess(false);
+
+    } catch {
+      setDeleteMessage("Could not connect to the backend.");
+    } finally {
+      setDeleteLoading(false);
     }
   }
 
@@ -412,6 +473,7 @@ function App() {
                 Target File
               </label>
               <Input
+                ref={fileInputRef}
                 id="sbom-file"
                 type="file"
                 accept=".json,application/json"
@@ -516,6 +578,34 @@ function App() {
                   </pre>
                 </details>
 
+              </div>
+            )}
+
+            {sbomId && isSuccess && (
+              <div className="space-y-2">
+                <Button
+                  onClick={handleDeleteSBOM}
+                  disabled={deleteLoading || loading}
+                  variant="destructive"
+                  className="w-full h-9 text-sm font-bold uppercase tracking-wider"
+                >
+                  {deleteLoading ? "Deleting SBOM..." : "Delete SBOM"}
+                </Button>
+
+                {deleteMessage && (
+                  <Alert
+                    variant={deleteSuccess ? "default" : "destructive"}
+                  >
+                    {deleteSuccess ? (
+                      <CheckCircle2 className="h-4 w-4" />
+                    ) : (
+                      <AlertCircle className="h-4 w-4" />
+                    )}
+                    <AlertDescription>
+                      {deleteMessage}
+                    </AlertDescription>
+                  </Alert>
+                )}
               </div>
             )}
           </CardContent>
