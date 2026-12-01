@@ -27,7 +27,7 @@ function App() {
   const [deleteMessage, setDeleteMessage] = useState("");
   const [deleteSuccess, setDeleteSuccess] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
+
   function handleComponentSelect(selectedId: string) {
     const selected = getUploadedComponents().find(
       (component) => component.id === selectedId
@@ -353,7 +353,7 @@ function App() {
               </span>
             </div>
 
-            <p>
+            <p className="vulnerability-description">
               {vulnerability.description ??
                 vulnerability.summary ??
                 "No description provided."}
@@ -362,37 +362,63 @@ function App() {
             {vulnerability.cvssScore !== undefined && (
               <p>CVSS score: {vulnerability.cvssScore}</p>
             )}
+
+            {source === "osv" &&
+              Array.isArray(vulnerability.affected) &&
+              vulnerability.affected
+                .filter(
+                  (item: any) =>
+                    !item.package?.name ||
+                    item.package.name === packageName
+                )
+                .map((item: any, affectedIndex: number) => (
+                  <div key={affectedIndex} className="cpe-evidence">
+                    <strong>Version Information</strong>
+
+                    <p>
+                      Package: {item.package?.name ?? packageName}
+                    </p>
+
+                    <p>
+                      Installed version: {packageVersion}
+                    </p>
+
+                    {(item.ranges ?? []).map(
+                      (range: any, rangeIndex: number) => {
+                        const events = range.events ?? [];
+
+                        const introduced = events.find(
+                          (event: any) => event.introduced !== undefined
+                        )?.introduced;
+
+                        const fixed = events.find(
+                          (event: any) => event.fixed !== undefined
+                        )?.fixed;
+
+                        return (
+                          <div key={rangeIndex}>
+                            <p>
+                              Affected range:{" "}
+                              {introduced ?? "Not specified"}
+                              {fixed
+                                ? ` to versions before ${fixed}`
+                                : " (fixed version not specified)"}
+                            </p>
+
+                            {fixed && (
+                              <p>Fixed version: {fixed}</p>
+                            )}
+                          </div>
+                        );
+                      }
+                    )}
+                  </div>
+                ))}
+
             {source === "nvd" && vulnerability.matchedCPE && (
               <div className="cpe-evidence">
                 <strong>CPE Matching Evidence</strong>
-
-                <p>
-                  Matched CPE: {vulnerability.matchedCPE}
-                </p>
-
-                {vulnerability.matchedVersionRange && (
-                  <div>
-                    <p>
-                      Start including:{" "}
-                      {vulnerability.matchedVersionRange.startIncluding ?? "Not specified"}
-                    </p>
-
-                    <p>
-                      Start excluding:{" "}
-                      {vulnerability.matchedVersionRange.startExcluding ?? "Not specified"}
-                    </p>
-
-                    <p>
-                      End including:{" "}
-                      {vulnerability.matchedVersionRange.endIncluding ?? "Not specified"}
-                    </p>
-
-                    <p>
-                      End excluding:{" "}
-                      {vulnerability.matchedVersionRange.endExcluding ?? "Not specified"}
-                    </p>
-                  </div>
-                )}
+                <p>Matched CPE: {vulnerability.matchedCPE}</p>
               </div>
             )}
           </article>
@@ -756,153 +782,93 @@ function App() {
             {analysisResult !== null && (
               <div className="dashboard-grid">
                 <article className="dashboard-card col-span-full">
-                  <h3>Vulnerability Analysis</h3>
+                  <p className="vulnerability-summary">Vulnerability Analysis</p>
                   {getAnalysisSection("vulnerabilityAnalysis") ? (
                     <>
-                      <p>
-                        Severity:{" "}
+                      <p className="vulnerability-summary-label">
+                        Severity: {" "}
                         {getAnalysisSection("vulnerabilityAnalysis")?.severity ?? "Unknown"}
                       </p>
-                      <p>
+                      <p className="vulnerability-summary-label">
                         NVD findings:{" "}
                         {getAnalysisSection("vulnerabilityAnalysis")
                           ?.vulnerabilities?.nvd?.length ?? 0}
                       </p>
-                      <p>
+                      <p className="vulnerability-summary-label">
                         OSV findings:{" "}
                         {getAnalysisSection("vulnerabilityAnalysis")
                           ?.vulnerabilities?.osv?.length ?? 0}
                       </p>
-                      <h4>Unified Vulnerability Findings</h4>
-
-                      <p>
+                      <p className="vulnerability-summary-label">
+                        Unified Vulnerability Findings
+                      </p>
+                      <p className="vulnerability-summary-label">
                         Unique vulnerabilities:{" "}
                         {getAnalysisSection("vulnerabilityAnalysis")
                           ?.unifiedVulnerabilities?.length ?? 0}
                       </p>
+
 
                       {getAnalysisSection("vulnerabilityAnalysis")
                         ?.unifiedVulnerabilities?.map((vulnerability: any) => (
                           <div key={vulnerability.id} className="vulnerability-item">
                             <h5>{vulnerability.id}</h5>
 
-                            <p>Severity: {vulnerability.severity}</p>
+                            <p>Severity: {vulnerability.severity ?? "Unknown"}</p>
 
                             <p>
-                              Sources: {vulnerability.sources?.join(", ")}
+                              Sources: {vulnerability.sources?.join(", ") ?? "Unknown"}
                             </p>
 
-                            <p>{vulnerability.description}</p>
+                            <p className="vulnerability-description">
+                              {vulnerability.description ?? "No description available."}
+                            </p>
+
+                            <p>
+                              Installed component: {packageName} {packageVersion}
+                            </p>
+
                             {Array.isArray(vulnerability.affected) &&
-                              vulnerability.affected.length > 0 && (
-                                <div className="cpe-evidence">
-                                  <strong>OSV Affected-Version Information</strong>
+                              vulnerability.affected
+                                .filter(
+                                  (item: any) =>
+                                    !item.package?.name ||
+                                    item.package.name === packageName
+                                )
+                                .map((item: any, index: number) => (
+                                  <div key={index}>
+                                    {(item.ranges ?? []).map(
+                                      (range: any, rangeIndex: number) => {
+                                        const events = range.events ?? [];
+                                        const introduced = events.find(
+                                          (event: any) => event.introduced !== undefined
+                                        )?.introduced;
+                                        const fixed = events.find(
+                                          (event: any) => event.fixed !== undefined
+                                        )?.fixed;
 
-                                  {vulnerability.affected.map(
-                                    (affectedItem: any, affectedIndex: number) => (
-                                      <div key={affectedIndex}>
-                                        <p>
-                                          Package:{" "}
-                                          {affectedItem.package?.name ?? "Unknown"}
-                                        </p>
-
-                                        <p>
-                                          Ecosystem:{" "}
-                                          {affectedItem.package?.ecosystem ?? "Unknown"}
-                                        </p>
-
-                                        {affectedItem.package?.purl && (
-                                          <p>
-                                            Package URL: {affectedItem.package.purl}
-                                          </p>
-                                        )}
-
-                                        {affectedItem.ranges?.map(
-                                          (range: any, rangeIndex: number) => (
-                                            <div key={rangeIndex}>
-                                              <p>Range type: {range.type ?? "Unknown"}</p>
-
-                                              {range.events?.map(
-                                                (event: any, eventIndex: number) => (
-                                                  <p key={eventIndex}>
-                                                    {event.introduced !== undefined &&
-                                                      `Introduced: ${event.introduced}`}
-                                                    {event.fixed !== undefined &&
-                                                      `Fixed: ${event.fixed}`}
-                                                    {event.last_affected !== undefined &&
-                                                      `Last affected: ${event.last_affected}`}
-                                                    {event.limit !== undefined &&
-                                                      `Limit: ${event.limit}`}
-                                                  </p>
-                                                )
-                                              )}
-                                            </div>
-                                          )
-                                        )}
-
-                                        {Array.isArray(affectedItem.versions) &&
-                                          affectedItem.versions.length > 0 && (
-                                            <details>
-                                              <summary>
-                                                View affected versions (
-                                                {affectedItem.versions.length}
-                                                )
-                                              </summary>
-
-                                              <p>
-                                                {affectedItem.versions.join(", ")}
-                                              </p>
-                                            </details>
-                                          )}
-                                      </div>
-                                    )
-                                  )}
-                                </div>
-                              )}
-                            {vulnerability.cvssScore !== undefined && (
-                              <p>CVSS Score: {vulnerability.cvssScore}</p>
-                            )}
-
-                            {vulnerability.matchedCPE && (
-                              <div className="cpe-evidence">
-                                <strong>CPE Matching Evidence</strong>
-
-                                <p>Matched CPE: {vulnerability.matchedCPE}</p>
-
-                                {vulnerability.matchedVersionRange && (
-                                  <div>
-                                    <p>
-                                      Start including:{" "}
-                                      {vulnerability.matchedVersionRange.startIncluding ?? "Not specified"}
-                                    </p>
-
-                                    <p>
-                                      Start excluding:{" "}
-                                      {vulnerability.matchedVersionRange.startExcluding ?? "Not specified"}
-                                    </p>
-
-                                    <p>
-                                      End including:{" "}
-                                      {vulnerability.matchedVersionRange.endIncluding ?? "Not specified"}
-                                    </p>
-
-                                    <p>
-                                      End excluding:{" "}
-                                      {vulnerability.matchedVersionRange.endExcluding ?? "Not specified"}
-                                    </p>
+                                        return (
+                                          <div key={rangeIndex}>
+                                            <p>
+                                              Affected range:{" "}
+                                              {introduced ?? "Not specified"}
+                                              {fixed ? ` to before ${fixed}` : " (no fix specified)"}
+                                            </p>
+                                            {fixed && <p>Fixed version: {fixed}</p>}
+                                          </div>
+                                        );
+                                      }
+                                    )}
                                   </div>
-                                )}
-                              </div>
-                            )}
+                                ))}
                           </div>
                         ))}
-                      <h4>NVD Findings</h4>
+
+                      <p className="vulnerability-summary-label">NVD Findings</p>
                       {renderVulnerabilityList("nvd")}
 
-                      <p className="text-sm text-muted-foreground">
-                        OSV findings are consolidated in the Unified Vulnerability Findings
-                        section above, with duplicate identifiers merged.
-                      </p>
+                      <p className="vulnerability-summary-label">OSV Findings</p>
+                      {renderVulnerabilityList("osv")}
                     </>
                   ) : (
                     <p>Vulnerability results are unavailable.</p>
