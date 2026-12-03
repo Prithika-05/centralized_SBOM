@@ -2,7 +2,7 @@
 import express from "express";
 import dotenv from "dotenv";
 
-import sbomRoutes from "./modules/sbom/routes.js";
+import sbomRoutes from "./routes/routes.js";
 
 import { setupMiddleware } from "./middleware/setupMiddleware.js";
 

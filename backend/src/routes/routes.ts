@@ -2,14 +2,14 @@ import { Router } from "express";
 import multer from "multer";
 import fs from "fs";
 
-import { detectSBOMFormat } from "./formatDetector.js";
-import { validateSBOM } from "./validator.js";
-import { parseSBOM } from "./parser.js";
-import { normalizeSBOM } from "./normalizer.js";
+import { detectSBOMFormat } from "../modules/sbom/formatDetector.js";
+import { validateSBOM } from "../modules/sbom/validator.js";
+import { parseSBOM } from "../modules/sbom/parser.js";
+import { normalizeSBOM } from "../modules/sbom/normalizer.js";
 import {
   storeSBOM,
   deleteSBOM,
-} from "../../services/sbomGraphService.js";
+} from "../services/sbomGraphService.js";
 
 
 const router = Router();
