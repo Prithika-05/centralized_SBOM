@@ -1,58 +1,103 @@
+
 import { useRef, useState } from "react";
+import {
+  Activity,
+  AlertCircle,
+  AlertTriangle,
+  ArrowUpRight,
+  CheckCircle2,
+  Download,
+  FileJson,
+  Network,
+  Package,
+  RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
+} from "lucide-react";
+
+import { AppShell } from "@/components/app-shell";
+
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Terminal, UploadCloud, FileJson, CheckCircle2, AlertCircle, ShieldAlert } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+
 import { normalizeSeverity } from "./utils/severity";
-import "./App.css";
+
+const API_BASE_URL = "http://localhost:5000";
+
+type UploadedComponent = {
+  id: string;
+  name: string;
+  version: string;
+};
+
+type FindingFilter = "all" | "nvd" | "osv";
 
 function App() {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const [file, setFile] = useState<File | null>(null);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<unknown>(null);
   const [isSuccess, setIsSuccess] = useState(false);
+
   const [componentId, setComponentId] = useState("");
   const [packageName, setPackageName] = useState("");
   const [packageVersion, setPackageVersion] = useState("");
+
   const [analysisResult, setAnalysisResult] = useState<unknown>(null);
   const [analysisMessage, setAnalysisMessage] = useState("");
   const [analysisLoading, setAnalysisLoading] = useState(false);
+
   const [reportLoading, setReportLoading] = useState(false);
   const [reportMessage, setReportMessage] = useState("");
   const [reportResult, setReportResult] = useState<unknown>(null);
+
   const [sbomId, setSbomId] = useState("");
-  const [deleteLoading, setDeleteLoading] = useState(false);
-  const [deleteMessage, setDeleteMessage] = useState("");
-  const [deleteSuccess, setDeleteSuccess] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  function handleComponentSelect(selectedId: string) {
-    const selected = getUploadedComponents().find(
-      (component) => component.id === selectedId
-    );
-
-    setComponentId(selected?.id ?? "");
-    setPackageName(selected?.name ?? "");
-    setPackageVersion(selected?.version ?? "");
-
-    setAnalysisResult(null);
-    setAnalysisMessage("");
-    setReportResult(null);
-    setReportMessage("");
-  }
-
-  function getUploadedComponents(): {
-    id: string;
-    name: string;
-    version: string;
-  }[] {
+  function getUploadedComponents(): UploadedComponent[] {
     if (typeof result !== "object" || result === null) {
       return [];
     }
 
-    const normalizedSBOM = (result as Record<string, any>).normalizedSBOM;
+    const normalizedSBOM = (
+      result as Record<string, any>
+    ).normalizedSBOM;
 
     if (
       typeof normalizedSBOM !== "object" ||
@@ -80,12 +125,50 @@ function App() {
     return {
       format: data.format ?? "Unknown",
       valid: data.validation?.valid ?? false,
-      componentCount: data.normalizedSBOM?.components?.length ?? 0,
+      componentCount:
+        data.normalizedSBOM?.components?.length ?? 0,
     };
   }
 
-  async function handleUpload() {
+  function getAnalysisSection(
+    key: string
+  ): Record<string, any> | null {
+    if (
+      typeof analysisResult !== "object" ||
+      analysisResult === null ||
+      !(key in analysisResult)
+    ) {
+      return null;
+    }
 
+    const value = (
+      analysisResult as Record<string, unknown>
+    )[key];
+
+    if (typeof value !== "object" || value === null) {
+      return null;
+    }
+
+    return value as Record<string, any>;
+  }
+
+  function handleComponentSelect(selectedId: string | null) {
+    if (selectedId === null) return;
+    const selected = getUploadedComponents().find(
+      (component) => component.id === selectedId
+    );
+
+    setComponentId(selected?.id ?? "");
+    setPackageName(selected?.name ?? "");
+    setPackageVersion(selected?.version ?? "");
+
+    setAnalysisResult(null);
+    setAnalysisMessage("");
+    setReportResult(null);
+    setReportMessage("");
+  }
+
+  async function handleUpload() {
     if (!file) {
       setMessage("Please select an SBOM file first.");
       setIsSuccess(false);
@@ -103,18 +186,30 @@ function App() {
     setPackageName("");
     setPackageVersion("");
     setIsSuccess(false);
+    setAnalysisResult(null);
+    setAnalysisMessage("");
+    setReportResult(null);
+    setReportMessage("");
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/sboms/upload",
-        { method: "POST", body: formData }
+        `${API_BASE_URL}/api/sboms/upload`,
+        {
+          method: "POST",
+          body: formData,
+        }
       );
 
       const data: unknown = await response.json();
 
-      if (response.ok && typeof data === "object" && data !== null) {
+      if (
+        response.ok &&
+        typeof data === "object" &&
+        data !== null
+      ) {
         setSbomId(
-          typeof (data as Record<string, unknown>).sbomId === "string"
+          typeof (data as Record<string, unknown>).sbomId ===
+            "string"
             ? (data as Record<string, string>).sbomId
             : ""
         );
@@ -131,94 +226,49 @@ function App() {
       setIsSuccess(true);
       setResult(data);
     } catch {
-      setMessage("Could not connect to the backend. Check that it is running.");
+      setMessage(
+        "Could not connect to the backend. Check that it is running."
+      );
       setIsSuccess(false);
     } finally {
       setLoading(false);
     }
   }
 
-  async function handleDeleteSBOM() {
-    if (!sbomId) {
-      setDeleteMessage("SBOM ID is missing.");
-      setDeleteSuccess(false);
+  async function handleAnalyze() {
+    if (
+      !componentId.trim() ||
+      !packageName.trim() ||
+      !packageVersion.trim()
+    ) {
+      setAnalysisMessage(
+        "Please select a component from the uploaded SBOM."
+      );
       return;
     }
 
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this SBOM? This action cannot be undone."
-    );
-
-    if (!confirmed) return;
-
-    setDeleteLoading(true);
-    setDeleteMessage("");
-    setDeleteSuccess(false);
-
-    try {
-      const response = await fetch(
-        `http://localhost:5000/api/sboms/${encodeURIComponent(sbomId)}`,
-        { method: "DELETE" }
+    if (!sbomId) {
+      setAnalysisMessage(
+        "SBOM ID is missing. Please upload the SBOM again."
       );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        setDeleteMessage(data.message ?? "SBOM deletion failed.");
-        return;
-      }
-
-      setDeleteMessage("SBOM deleted successfully.");
-      setDeleteSuccess(true);
-
-      // Clear the deleted SBOM from the frontend.
-      setSbomId("");
-      setResult(null);
-      setFile(null);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
-      setComponentId("");
-      setPackageName("");
-      setPackageVersion("");
-      setAnalysisResult(null);
-      setAnalysisMessage("");
-      setReportResult(null);
-      setReportMessage("");
-      setMessage("");
-      setIsSuccess(false);
-
-    } catch {
-      setDeleteMessage("Could not connect to the backend.");
-    } finally {
-      setDeleteLoading(false);
-    }
-  }
-
-  async function handleAnalyze() {
-    if (!componentId.trim() || !packageName.trim() || !packageVersion.trim()) {
-      setAnalysisMessage("Please enter all component details.");
       return;
     }
 
     setAnalysisLoading(true);
     setAnalysisMessage("");
     setAnalysisResult(null);
+    setReportResult(null);
+    setReportMessage("");
 
     try {
-      if (!sbomId) {
-        setAnalysisMessage("SBOM ID is missing. Please upload the SBOM again.");
-        return;
-      }
-
       const params = new URLSearchParams({
         name: packageName.trim(),
         version: packageVersion.trim(),
-        sbomId: sbomId,
+        sbomId,
       });
 
       const response = await fetch(
-        `http://localhost:5000/api/components/${encodeURIComponent(
+        `${API_BASE_URL}/api/components/${encodeURIComponent(
           componentId.trim()
         )}/analysis?${params.toString()}`
       );
@@ -242,15 +292,22 @@ function App() {
     }
   }
 
-
   async function handleGenerateReport() {
-    if (!componentId.trim() || !packageName.trim() || !packageVersion.trim()) {
-      setReportMessage("Please enter all component details.");
+    if (
+      !componentId.trim() ||
+      !packageName.trim() ||
+      !packageVersion.trim()
+    ) {
+      setReportMessage(
+        "Please select a component before generating a report."
+      );
       return;
     }
 
     if (!sbomId) {
-      setReportMessage("SBOM ID is missing. Please upload the SBOM again.");
+      setReportMessage(
+        "SBOM ID is missing. Please upload the SBOM again."
+      );
       return;
     }
 
@@ -262,11 +319,11 @@ function App() {
       const params = new URLSearchParams({
         name: packageName.trim(),
         version: packageVersion.trim(),
-        sbomId: sbomId,
+        sbomId,
       });
 
       const response = await fetch(
-        `http://localhost:5000/api/components/${encodeURIComponent(
+        `${API_BASE_URL}/api/components/${encodeURIComponent(
           componentId.trim()
         )}/report?${params.toString()}`
       );
@@ -290,7 +347,8 @@ function App() {
       const link = document.createElement("a");
 
       link.href = downloadUrl;
-      link.download = `${packageName.trim()}-${packageVersion.trim()}-security-report.json`;
+      link.download =
+        `${packageName.trim()}-${packageVersion.trim()}-security-report.json`;
 
       document.body.appendChild(link);
       link.click();
@@ -298,7 +356,9 @@ function App() {
 
       window.URL.revokeObjectURL(downloadUrl);
 
-      setReportMessage("Security report generated and downloaded successfully.");
+      setReportMessage(
+        "Security report generated and downloaded successfully."
+      );
     } catch {
       setReportMessage("Could not connect to the backend.");
     } finally {
@@ -306,724 +366,1077 @@ function App() {
     }
   }
 
+  const uploadSummary = isSuccess ? getUploadSummary() : null;
+  const vulnerabilityAnalysis =
+    getAnalysisSection("vulnerabilityAnalysis");
+  const impactAnalysis = getAnalysisSection("impactAnalysis");
+  const craValidation = getAnalysisSection("craValidation");
 
-  function getAnalysisSection(key: string): Record<string, any> | null {
-    if (
-      typeof analysisResult !== "object" ||
-      analysisResult === null ||
-      !(key in analysisResult)
-    ) {
-      return null;
+  const nvdFindings = Array.isArray(
+    vulnerabilityAnalysis?.vulnerabilities?.nvd
+  )
+    ? vulnerabilityAnalysis.vulnerabilities.nvd
+    : [];
+
+  const osvFindings = Array.isArray(
+    vulnerabilityAnalysis?.vulnerabilities?.osv
+  )
+    ? vulnerabilityAnalysis.vulnerabilities.osv
+    : [];
+
+  const unifiedFindings = Array.isArray(
+    vulnerabilityAnalysis?.unifiedVulnerabilities
+  )
+    ? vulnerabilityAnalysis.unifiedVulnerabilities
+    : null;
+
+  const findings = unifiedFindings
+    ? unifiedFindings
+    : [
+      ...nvdFindings.map((item: any) => ({
+        ...item,
+        source: "nvd",
+      })),
+      ...osvFindings.map((item: any) => ({
+        ...item,
+        source: "osv",
+      })),
+    ];
+
+  const impactedComponents = Array.isArray(
+    impactAnalysis?.impactedComponents
+  )
+    ? impactAnalysis.impactedComponents
+    : [];
+
+  const craResults = Array.isArray(craValidation?.results)
+    ? craValidation.results
+    : [];
+
+  const craPassedCount = craResults.filter(
+    (item: any) => item.passed
+  ).length;
+
+  const craFailedCount =
+    craResults.length - craPassedCount;
+
+  const highSeverityCount = findings.filter(
+    (item: any) => {
+      const severity = normalizeSeverity(item.severity);
+      return severity === "HIGH" || severity === "CRITICAL";
     }
+  ).length;
 
-    const value = (analysisResult as Record<string, unknown>)[key];
+  function filterFindings(source: FindingFilter) {
+    if (source === "all") return findings;
 
-    if (typeof value !== "object" || value === null) {
-      return null;
-    }
+    return findings.filter((item: any) => {
+      const sources = Array.isArray(item.sources)
+        ? item.sources.map((value: string) => value.toLowerCase())
+        : [];
 
-    return value as Record<string, any>;
+      return (
+        sources.includes(source) ||
+        item.source === source
+      );
+    });
   }
 
-  function renderVulnerabilityList(
-    source: "nvd" | "osv"
-  ) {
-    const vulnerabilityAnalysis = getAnalysisSection(
-      "vulnerabilityAnalysis"
-    );
+  function severityClass(severity: unknown) {
+    switch (normalizeSeverity(severity)) {
+      case "CRITICAL":
+        return "border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-400";
+      case "HIGH":
+        return "border-orange-500/40 bg-orange-500/10 text-orange-600 dark:text-orange-400";
+      case "MEDIUM":
+      case "MEDIUM":
+        return "border-yellow-500/40 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400";
+      case "LOW":
+        return "border-blue-500/40 bg-blue-500/10 text-blue-600 dark:text-blue-400";
+      default:
+        return "border-border bg-muted text-muted-foreground";
+    }
+  }
 
-    const vulnerabilities =
-      vulnerabilityAnalysis?.vulnerabilities?.[source];
-
-    if (!Array.isArray(vulnerabilities) || vulnerabilities.length === 0) {
-      return <p>No findings returned by {source.toUpperCase()}.</p>;
+  function renderFindingsTable(items: any[]) {
+    if (items.length === 0) {
+      return (
+        <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
+          <ShieldCheck className="size-8 text-muted-foreground" />
+          <p className="font-medium">No findings to display</p>
+          <p className="text-sm text-muted-foreground">
+            No vulnerability records were returned for this selection.
+          </p>
+        </div>
+      );
     }
 
     return (
-      <div className="vulnerability-list">
-        {vulnerabilities.map((vulnerability: any, index: number) => (
-          <article
-            className="vulnerability-item"
-            key={`${vulnerability.id ?? source}-${index}`}
-          >
-            <div className="vulnerability-heading">
-              <strong>{vulnerability.id ?? "Unknown ID"}</strong>
-              <span className="severity-label">
-                {normalizeSeverity(vulnerability.severity)}
-              </span>
-            </div>
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Identifier</TableHead>
+              <TableHead>Severity</TableHead>
+              <TableHead>Description</TableHead>
+              <TableHead>Source</TableHead>
+              <TableHead className="text-right">Details</TableHead>
+            </TableRow>
+          </TableHeader>
 
-            <p className="vulnerability-description">
-              {vulnerability.description ??
-                vulnerability.summary ??
-                "No description provided."}
-            </p>
+          <TableBody>
+            {items.map((item: any, index: number) => {
+              const sources = Array.isArray(item.sources)
+                ? item.sources.join(", ")
+                : item.source ?? "Unknown";
 
-            {vulnerability.cvssScore !== undefined && (
-              <p>CVSS score: {vulnerability.cvssScore}</p>
-            )}
+              return (
+                <TableRow
+                  key={`${item.id ?? "finding"}-${index}`}
+                >
+                  <TableCell className="font-mono text-xs font-medium">
+                    {item.id ?? "Unknown ID"}
+                  </TableCell>
 
-            {source === "osv" &&
-              Array.isArray(vulnerability.affected) &&
-              vulnerability.affected
-                .filter(
-                  (item: any) =>
-                    !item.package?.name ||
-                    item.package.name === packageName
-                )
-                .map((item: any, affectedIndex: number) => (
-                  <div key={affectedIndex} className="cpe-evidence">
-                    <strong>Version Information</strong>
+                  <TableCell>
+                    <Badge
+                      variant="outline"
+                      className={severityClass(item.severity)}
+                    >
+                      {normalizeSeverity(item.severity)}
+                    </Badge>
+                  </TableCell>
 
-                    <p>
-                      Package: {item.package?.name ?? packageName}
+                  <TableCell className="max-w-sm">
+                    <p className="line-clamp-2 text-sm text-muted-foreground">
+                      {item.description ??
+                        item.summary ??
+                        "No description provided."}
                     </p>
+                  </TableCell>
 
-                    <p>
-                      Installed version: {packageVersion}
-                    </p>
+                  <TableCell className="text-xs text-muted-foreground">
+                    {sources}
+                  </TableCell>
 
-                    {(item.ranges ?? []).map(
-                      (range: any, rangeIndex: number) => {
-                        const events = range.events ?? [];
+                  <TableCell className="text-right">
+                    <details className="inline-block text-left">
+                      <summary className="cursor-pointer text-xs font-medium text-primary">
+                        View
+                      </summary>
 
-                        const introduced = events.find(
-                          (event: any) => event.introduced !== undefined
-                        )?.introduced;
+                      <div className="mt-2 max-w-md rounded-lg border bg-muted/40 p-3 text-xs">
+                        {item.cvssScore !== undefined && (
+                          <p className="mb-2">
+                            <strong>CVSS score:</strong>{" "}
+                            {item.cvssScore}
+                          </p>
+                        )}
 
-                        const fixed = events.find(
-                          (event: any) => event.fixed !== undefined
-                        )?.fixed;
+                        {item.matchedCPE && (
+                          <p className="mb-2 break-all">
+                            <strong>Matched CPE:</strong>{" "}
+                            {item.matchedCPE}
+                          </p>
+                        )}
 
-                        return (
-                          <div key={rangeIndex}>
-                            <p>
-                              Affected range:{" "}
-                              {introduced ?? "Not specified"}
-                              {fixed
-                                ? ` to versions before ${fixed}`
-                                : " (fixed version not specified)"}
-                            </p>
+                        {item.matchedVersionRange && (
+                          <p className="mb-2">
+                            <strong>Version range:</strong>{" "}
+                            {JSON.stringify(item.matchedVersionRange)}
+                          </p>
+                        )}
 
-                            {fixed && (
-                              <p>Fixed version: {fixed}</p>
-                            )}
+                        {Array.isArray(item.affected) && (
+                          <div className="mb-2">
+                            <strong>Affected package information</strong>
+                            <pre className="mt-1 whitespace-pre-wrap break-words">
+                              {JSON.stringify(item.affected, null, 2)}
+                            </pre>
                           </div>
-                        );
-                      }
-                    )}
-                  </div>
-                ))}
+                        )}
 
-            {source === "nvd" && vulnerability.matchedCPE && (
-              <div className="cpe-evidence">
-                <strong>CPE Matching Evidence</strong>
-                <p>Matched CPE: {vulnerability.matchedCPE}</p>
-              </div>
-            )}
-          </article>
-        ))}
-      </div>
-    );
-  }
-
-  function renderImpactedComponents() {
-    const impactAnalysis = getAnalysisSection("impactAnalysis");
-    const components = impactAnalysis?.impactedComponents;
-
-    if (!Array.isArray(components) || components.length === 0) {
-      return <p>No impacted components were returned.</p>;
-    }
-
-    return (
-      <div className="vulnerability-list">
-        {components.map((component: any, index: number) => (
-          <article
-            className="vulnerability-item"
-            key={`${component.id ?? component.name}-${index}`}
-          >
-            <strong>{component.name ?? "Unknown component"}</strong>
-            <p>Version: {component.version ?? "Unknown"}</p>
-            <p>Component ID: {component.id ?? "Unavailable"}</p>
-          </article>
-        ))}
+                        <details>
+                          <summary className="cursor-pointer font-medium">
+                            Full finding data
+                          </summary>
+                          <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words">
+                            {JSON.stringify(item, null, 2)}
+                          </pre>
+                        </details>
+                      </div>
+                    </details>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
       </div>
     );
   }
 
   return (
-    // CENTERED LAYOUT CONTAINER
-    <div className="min-h-screen w-full flex items-start justify-center px-4 py-8 sm:px-6 lg:px-8 relative">
+    <AppShell
+      onUploadClick={() => fileInputRef.current?.click()}
+    >
+      <main
+        id="overview"
+        className="mx-auto w-full max-w-[1600px] space-y-6 p-4 sm:p-6 lg:p-8"
+      >
+        {/* Page heading */}
+        <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-2xl font-semibold tracking-tight">
+                Security Dashboard
+              </h1>
+              <Badge variant="outline">SBOM Workspace</Badge>
+            </div>
 
-      {/* Ambient Glow Effects */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-green-500/5 rounded-full blur-[100px] pointer-events-none" />
-
-      {/* MAIN FORM CARD */}
-      <main className="w-full max-w-6xl relative z-10 space-y-6">
-
-        {/* Header / Title Block */}
-        <div className="text-center space-y-2 mb-6">
-          <div className="inline-flex items-center justify-center gap-2 mb-2">
-            <Terminal className="h-6 w-6 text-green-400 animate-pulse" />
-            <h1 className="text-2xl font-bold tracking-tighter text-green-400 uppercase">
-              CreatorHub Security
-            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Centralized software inventory, vulnerability analysis,
+              dependency impact, and CRA prototype validation.
+            </p>
           </div>
-          <p className="text-xs text-green-600/70 font-mono uppercase tracking-widest">
-            System Status: ONLINE // Backend: ACTIVE
-          </p>
-        </div>
 
-        {/* Panel 1: SBOM Upload */}
-        <Card className="shadow-[0_0_40px_-10px_rgba(34,197,94,0.15)] border-green-500/20 bg-black/80 backdrop-blur-xl">
-          <CardHeader className="pb-4 border-b border-green-500/10">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-green-950/30 rounded border border-green-500/20">
-                <FileJson className="h-5 w-5 text-green-400" />
-              </div>
-              <div>
-                <CardTitle className="text-base font-bold text-green-400 uppercase tracking-wide">
-                  SBOM Management
-                </CardTitle>
-                <CardDescription className="text-green-600/60 text-xs mt-0.5">
-                  Upload SPDX or CycloneDX files
-                </CardDescription>
-              </div>
-            </div>
-          </CardHeader>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span
+              className={`size-2 rounded-full ${isSuccess ? "bg-blue-500" : "bg-slate-400"
+                }`}
+            />
+            {isSuccess
+              ? "Latest SBOM upload accepted"
+              : "Awaiting SBOM upload"}
+          </div>
+        </section>
 
-          <CardContent className="pt-6 space-y-5">
-            <div className="space-y-2">
-              <label htmlFor="sbom-file" className="text-xs font-bold text-green-500 uppercase tracking-wider flex items-center gap-2">
-                <span className="w-1 h-1 bg-green-500 rounded-full"></span>
-                Target File
-              </label>
-              <Input
-                ref={fileInputRef}
-                id="sbom-file"
-                type="file"
-                accept=".json,application/json"
-                onChange={(event) => {
-                  setFile(event.target.files?.[0] ?? null);
-                  setMessage("");
-                  setResult(null);
-                  setIsSuccess(false);
-                }}
-                className="cursor-pointer file:text-green-400 file:font-bold file:bg-green-950/20 file:border file:border-green-500/20 file:rounded file:px-3 file:py-1 hover:file:bg-green-900/30 transition-all bg-black/50 border-green-500/20 focus:border-green-400 focus:ring-green-500/20 text-green-300 placeholder:text-green-800 text-sm"
-              />
-              {file && (
-                <p className="text-[10px] text-green-500/70 flex items-center gap-1.5 bg-green-950/10 p-1.5 rounded border border-green-500/10 font-mono truncate">
-                  <CheckCircle2 className="h-3 w-3 shrink-0" />
-                  {file.name}
-                </p>
-              )}
-            </div>
+        {/* KPI cards */}
+        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <MetricCard
+            title="Components"
+            value={uploadSummary?.componentCount ?? 0}
+            description="Components in current SBOM"
+            icon={<Package className="size-4" />}
+          />
 
-            <Button
-              onClick={handleUpload}
-              disabled={loading || !file}
-              className="w-full bg-green-600 hover:bg-green-500 text-black font-bold shadow-[0_0_15px_-3px_rgba(34,197,94,0.4)] hover:shadow-[0_0_20px_-3px_rgba(34,197,94,0.6)] transition-all duration-300 border-0 h-9 text-sm uppercase tracking-wider"
-            >
-              {loading ? (
-                <span className="flex items-center gap-2">
-                  <Terminal className="h-3.5 w-3.5 animate-spin" />
-                  Processing...
-                </span>
-              ) : (
-                <span className="flex items-center gap-2">
-                  <UploadCloud className="h-3.5 w-3.5" />
-                  Upload SBOM
-                </span>
-              )}
-            </Button>
+          <MetricCard
+            title="Vulnerabilities"
+            value={findings.length}
+            description={`${highSeverityCount} high or critical findings`}
+            icon={<ShieldAlert className="size-4" />}
+          />
 
-            {message && (
-              <Alert
-                variant={isSuccess ? "default" : "destructive"}
-                className={`${isSuccess ? "bg-green-950/20 text-green-400 border-green-500/30" : "bg-red-950/20 text-red-400 border-red-500/30"
-                  } backdrop-blur-sm py-3`}
-              >
-                {isSuccess ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertCircle className="h-3.5 w-3.5" />}
-                <AlertTitle className="text-xs font-bold uppercase">{isSuccess ? "Success" : "Error"}</AlertTitle>
-                <AlertDescription className="text-xs mt-0.5 font-mono opacity-90">{message}</AlertDescription>
-              </Alert>
-            )}
-            {isSuccess && result !== null && (
-              <div className="rounded-lg border border-green-500/20 bg-green-950/10 p-4 space-y-3">
+          <MetricCard
+            title="Impacted Components"
+            value={impactedComponents.length}
+            description="Potentially affected dependencies"
+            icon={<Network className="size-4" />}
+          />
 
-                <div className="flex items-center gap-2 text-green-400">
-                  <CheckCircle2 className="h-5 w-5" />
-                  <h3 className="font-semibold text-sm">
-                    SBOM Processing Summary
-                  </h3>
+          <MetricCard
+            title="CRA Prototype Checks"
+            value={
+              craResults.length
+                ? `${craPassedCount}/${craResults.length}`
+                : "—"
+            }
+            description={
+              craResults.length
+                ? `${craFailedCount} failed checks`
+                : "Run an analysis to validate"
+            }
+            icon={<ShieldCheck className="size-4" />}
+          />
+        </section>
+
+        {/* SBOM upload */}
+        <section
+          id="sbom-upload"
+          className="scroll-mt-20"
+        >
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-3 mb-5">
+                <div className="rounded-lg bg-blue-100 p-2.5">
+                  <FileJson className="size-5 text-blue-700" />
                 </div>
 
-                {(() => {
-                  const summary = getUploadSummary();
+                <div>
+                  <h2 className="text-lg font-bold text-slate-800">
+                    SBOM Management
+                  </h2>
+                  <p className="text-sm text-slate-500">
+                    Import an SPDX or CycloneDX SBOM file.
+                  </p>
+                </div>
+              </div>
+            </CardHeader>
 
-                  if (!summary) return null;
+            <CardContent className="space-y-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                <div className="min-w-0 flex-1 space-y-2">
+                  <label htmlFor="sbom-file" className="dashboard-file-label">
+                    Select SBOM File
+                  </label>
+                  <Input
+                    ref={fileInputRef}
+                    id="sbom-file"
+                    type="file"
+                    accept=".json,application/json"
+                    onChange={(event) => {
+                      setFile(event.target.files?.[0] ?? null);
+                      setMessage("");
+                      setResult(null);
+                      setIsSuccess(false);
+                    }}
+                  />
 
-                  return (
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="rounded bg-black/40 p-3">
-                        <p className="text-xs text-green-600">SBOM Format</p>
-                        <p className="text-sm font-semibold text-green-300">
-                          {summary.format}
-                        </p>
-                      </div>
+                  <p className="text-xs text-muted-foreground">
+                    Choose a valid JSON SBOM file for processing.
+                  </p>
+                </div>
 
-                      <div className="rounded bg-black/40 p-3">
-                        <p className="text-xs text-green-600">Validation</p>
-                        <p className="text-sm font-semibold text-green-300">
-                          {summary.valid ? "Passed" : "Failed"}
-                        </p>
-                      </div>
+                <Button
+                  onClick={handleUpload}
+                  disabled={loading || !file}
+                  className="dashboard-primary-button sm:min-w-36"
+                >
+                  {loading ? (
+                    <>
+                      <RefreshCw className="mr-2 size-4 animate-spin" />
+                      Processing
+                    </>
+                  ) : (
+                    <>
+                      <FileJson className="mr-2 size-4" />
+                      Upload SBOM
+                    </>
+                  )}
+                </Button>
+              </div>
 
-                      <div className="rounded bg-black/40 p-3 col-span-2">
-                        <p className="text-xs text-green-600">
-                          Components Identified
-                        </p>
-                        <p className="text-xl font-bold text-green-300">
-                          {summary.componentCount}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })()}
+              {file && (
+                <div className="flex items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 p-3">
+                  <div className="rounded-md bg-blue-100 p-2">
+                    <FileJson className="size-5 text-blue-700" />
+                  </div>
 
-                <p className="text-xs text-green-500/70">
-                  Your SBOM has been processed successfully.
-                </p>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-blue-700">
+                      SELECTED SBOM FILE
+                    </p>
+                    <p className="truncate text-sm font-bold text-slate-800">
+                      {file.name}
+                    </p>
+                  </div>
 
-                <details className="mt-2">
-                  <summary className="cursor-pointer text-xs text-green-400">
+                  <Badge className="shrink-0 border border-blue-200 bg-white text-blue-800 hover:bg-white">
+                    {(file.size / 1024).toFixed(1)} KB
+                  </Badge>
+                </div>
+              )}
+              {message && (
+                <Alert
+                  variant={isSuccess ? "default" : "destructive"}
+                >
+                  {isSuccess ? (
+                    <CheckCircle2 className="size-4" />
+                  ) : (
+                    <AlertCircle className="size-4" />
+                  )}
+
+                  <AlertTitle>
+                    {isSuccess ? "Upload successful" : "Upload status"}
+                  </AlertTitle>
+
+                  <AlertDescription>{message}</AlertDescription>
+                </Alert>
+              )}
+
+              {loading && (
+                <div className="space-y-2">
+                  <Skeleton className="h-4 w-1/3" />
+                  <Skeleton className="h-12 w-full" />
+                </div>
+              )}
+
+              {uploadSummary && (
+                <div className="grid gap-3 border-t pt-4 sm:grid-cols-3">
+                  <SummaryItem
+                    label="SBOM Format"
+                    value={uploadSummary.format}
+                  />
+
+                  <SummaryItem
+                    label="Validation"
+                    value={uploadSummary.valid ? "Passed" : "Failed"}
+                  />
+
+                  <SummaryItem
+                    label="Components Identified"
+                    value={uploadSummary.componentCount}
+                  />
+                </div>
+              )}
+
+              {result !== null && (
+                <details className="rounded-lg border p-3">
+                  <summary className="cursor-pointer text-sm font-medium">
                     View complete upload response
                   </summary>
-                  <pre className="result mt-2">
+
+                  <pre className="mt-3 max-h-96 overflow-auto rounded-md bg-muted p-3 text-xs">
                     {JSON.stringify(result, null, 2)}
                   </pre>
                 </details>
-
-              </div>
-            )}
-
-            {sbomId && isSuccess && (
-              <div className="space-y-2">
-                <Button
-                  onClick={handleDeleteSBOM}
-                  disabled={deleteLoading || loading}
-                  variant="destructive"
-                  className="w-full h-9 text-sm font-bold uppercase tracking-wider"
-                >
-                  {deleteLoading ? "Deleting SBOM..." : "Delete SBOM"}
-                </Button>
-
-                {deleteMessage && (
-                  <Alert
-                    variant={deleteSuccess ? "default" : "destructive"}
-                  >
-                    {deleteSuccess ? (
-                      <CheckCircle2 className="h-4 w-4" />
-                    ) : (
-                      <AlertCircle className="h-4 w-4" />
-                    )}
-                    <AlertDescription>
-                      {deleteMessage}
-                    </AlertDescription>
-                  </Alert>
-                )}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Panel 2: Component Analysis */}
-        <Card className="shadow-[0_0_40px_-10px_rgba(6,182,212,0.15)] border-cyan-500/20 bg-black/80 backdrop-blur-xl">
-          <CardHeader className="pb-4 border-b border-cyan-500/10">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-cyan-950/30 rounded border border-cyan-500/20">
-                <ShieldAlert className="h-5 w-5 text-cyan-400" />
-              </div>
-              <div>
-                <CardTitle className="text-base font-bold text-cyan-400 uppercase tracking-wide">
-                  Security Analysis
-                </CardTitle>
-                <CardDescription className="text-cyan-600/60 text-xs mt-0.5">
-                  Vulnerability & CRA compliance check
-                </CardDescription>
-              </div>
-            </div>
-          </CardHeader>
-
-          <CardContent className="pt-6 space-y-4">
-
-            {isSuccess && (
-              <div className="space-y-2">
-                <label
-                  htmlFor="componentSelect"
-                  className="text-xs font-bold text-cyan-500 uppercase tracking-wider"
-                >
-                  Select Component
-                </label>
-
-                <select
-                  id="componentSelect"
-                  value={componentId}
-                  onChange={(event) => handleComponentSelect(event.target.value)}
-                  className="w-full h-10 rounded-md bg-black/50 border border-cyan-500/20 px-3 text-sm text-cyan-300 focus:border-cyan-400 focus:outline-none"
-                >
-                  <option value="">Choose a component from the uploaded SBOM</option>
-
-                  {getUploadedComponents().map((component) => (
-                    <option key={component.id} value={component.id}>
-                      {component.name} — {component.version}
-                    </option>
-                  ))}
-                </select>
-
-                <p className="text-xs text-cyan-600/70">
-                  Select a component to automatically populate its details.
-                </p>
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-cyan-500 uppercase tracking-wider">
-                Component ID
-              </label>
-
-              <Input
-                value={componentId}
-                readOnly
-                placeholder="Select a component above"
-                className="bg-black/50 border-cyan-500/20 text-cyan-300 font-mono text-sm"
-              />
-              <p className="text-xs text-cyan-600/70">
-                Automatically populated from the normalized SBOM.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-cyan-500 uppercase tracking-wider">
-                  Package
-                </label>
-
-                <Input
-                  value={packageName}
-                  readOnly
-                  placeholder="Package name"
-                  className="bg-black/50 border-cyan-500/20 text-cyan-300 font-mono text-sm"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-cyan-500 uppercase tracking-wider">
-                  Version
-                </label>
-
-                <Input
-                  value={packageVersion}
-                  readOnly
-                  placeholder="Package version"
-                  className="bg-black/50 border-cyan-500/20 text-cyan-300 font-mono text-sm"
-                />
-              </div>
-            </div>
-            <Button
-              onClick={handleAnalyze}
-              disabled={analysisLoading}
-              className="w-full bg-cyan-600 hover:bg-cyan-500 text-black font-bold shadow-[0_0_15px_-3px_rgba(6,182,212,0.4)] hover:shadow-[0_0_20px_-3px_rgba(6,182,212,0.6)] transition-all duration-300 border-0 h-9 text-sm uppercase tracking-wider mt-2"
-            >
-              {analysisLoading ? (
-                <span className="flex items-center gap-2">
-                  <Terminal className="h-3.5 w-3.5 animate-spin" />
-                  Scanning...
-                </span>
-              ) : (
-                <span className="flex items-center gap-2">
-                  <ShieldAlert className="h-3.5 w-3.5" />
-                  Analyze Component
-                </span>
               )}
-            </Button>
+            </CardContent>
+          </Card>
+        </section>
 
-            <Button
-              onClick={handleGenerateReport}
-              disabled={reportLoading || analysisLoading}
-              className="w-full bg-green-600 hover:bg-green-500 text-black font-bold h-9 text-sm uppercase tracking-wider"
-            >
-              {reportLoading ? "Generating Report..." : "Generate Security Report"}
-            </Button>
+        {/* Component security analysis */}
+        <section
+          id="security-analysis"
+          className="scroll-mt-20"
+        >
+          <Card>
+            <CardHeader>
+              <CardTitle className="dashboard-section-title">
+                Security Analysis
+              </CardTitle>
+              <CardDescription className="dashboard-section-description">
+                Select a component from the uploaded SBOM and run
+                vulnerability and dependency analysis.
+              </CardDescription>
+            </CardHeader>
 
-            {reportMessage && (
-              <p className="text-xs text-green-400 font-mono">
-                {reportMessage}
-              </p>
-            )}
+            <CardContent className="space-y-5">
+              {isSuccess ? (
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="min-w-0 space-y-3">
+                    <label className="dashboard-label">
+                      Select Component
+                    </label>
+                    <Select
+                      value={componentId}
+                      onValueChange={handleComponentSelect}
+                    >
+                      <SelectTrigger className="w-full h-11 bg-white border-slate-300 text-slate-800 focus:ring-2 focus:ring-blue-200">
+                        <SelectValue placeholder="Choose a component" />
+                      </SelectTrigger>
 
-            {reportResult !== null && (
-              <details className="dashboard-card">
-                <summary>View Generated Security Report</summary>
-                <pre className="result">
-                  {JSON.stringify(reportResult, null, 2)}
-                </pre>
-              </details>
-            )}
-
-            {analysisMessage && (
-              <Alert className="mt-2 bg-cyan-950/20 border-cyan-500/30 text-cyan-400 backdrop-blur-sm py-3">
-                <Terminal className="h-3.5 w-3.5" />
-                <AlertDescription className="text-xs font-mono">{analysisMessage}</AlertDescription>
-              </Alert>
-            )}
-
-            {/* Updated Dashboard View */}
-            {analysisResult !== null && (
-              <div className="dashboard-grid">
-                <article className="dashboard-card col-span-full">
-                  <p className="vulnerability-summary">Vulnerability Analysis</p>
-                  {getAnalysisSection("vulnerabilityAnalysis") ? (
-                    <>
-                      <p className="vulnerability-summary-label">
-                        Severity: {" "}
-                        {getAnalysisSection("vulnerabilityAnalysis")?.severity ?? "Unknown"}
-                      </p>
-                      <p className="vulnerability-summary-label">
-                        NVD findings:{" "}
-                        {getAnalysisSection("vulnerabilityAnalysis")
-                          ?.vulnerabilities?.nvd?.length ?? 0}
-                      </p>
-                      <p className="vulnerability-summary-label">
-                        OSV findings:{" "}
-                        {getAnalysisSection("vulnerabilityAnalysis")
-                          ?.vulnerabilities?.osv?.length ?? 0}
-                      </p>
-                      <p className="vulnerability-summary-label">
-                        Unified Vulnerability Findings
-                      </p>
-                      <p className="vulnerability-summary-label">
-                        Unique vulnerabilities:{" "}
-                        {getAnalysisSection("vulnerabilityAnalysis")
-                          ?.unifiedVulnerabilities?.length ?? 0}
-                      </p>
-
-
-                      {getAnalysisSection("vulnerabilityAnalysis")
-                        ?.unifiedVulnerabilities?.map((vulnerability: any) => (
-                          <div key={vulnerability.id} className="vulnerability-item">
-                            <h5>{vulnerability.id}</h5>
-
-                            <p>Severity: {vulnerability.severity ?? "Unknown"}</p>
-
-                            <p>
-                              Sources: {vulnerability.sources?.join(", ") ?? "Unknown"}
-                            </p>
-
-                            <p className="vulnerability-description">
-                              {vulnerability.description ?? "No description available."}
-                            </p>
-
-                            <p>
-                              Installed component: {packageName} {packageVersion}
-                            </p>
-
-                            {Array.isArray(vulnerability.affected) &&
-                              vulnerability.affected
-                                .filter(
-                                  (item: any) =>
-                                    !item.package?.name ||
-                                    item.package.name === packageName
-                                )
-                                .map((item: any, index: number) => (
-                                  <div key={index}>
-                                    {(item.ranges ?? []).map(
-                                      (range: any, rangeIndex: number) => {
-                                        const events = range.events ?? [];
-                                        const introduced = events.find(
-                                          (event: any) => event.introduced !== undefined
-                                        )?.introduced;
-                                        const fixed = events.find(
-                                          (event: any) => event.fixed !== undefined
-                                        )?.fixed;
-
-                                        return (
-                                          <div key={rangeIndex}>
-                                            <p>
-                                              Affected range:{" "}
-                                              {introduced ?? "Not specified"}
-                                              {fixed ? ` to before ${fixed}` : " (no fix specified)"}
-                                            </p>
-                                            {fixed && <p>Fixed version: {fixed}</p>}
-                                          </div>
-                                        );
-                                      }
-                                    )}
-                                  </div>
-                                ))}
-                          </div>
+                      <SelectContent
+                        align="start"
+                        side="bottom"
+                        sideOffset={6}
+                        className="z-[100] max-h-64 w-full min-w-[var(--anchor-width)] overflow-y-auto border border-slate-200 bg-white shadow-xl"
+                      >
+                        {getUploadedComponents().map((component) => (
+                          <SelectItem
+                            key={component.id}
+                            value={component.id}
+                            className="cursor-pointer py-3 text-sm text-slate-700 focus:bg-blue-50 focus:text-blue-800"
+                          >
+                            {component.name} — {component.version}
+                          </SelectItem>
                         ))}
+                      </SelectContent>
+                    </Select>
 
-                      <p className="vulnerability-summary-label">NVD Findings</p>
-                      {renderVulnerabilityList("nvd")}
+                    <p className="mt-2 text-xs text-slate-500">
+                      Component details are populated from the normalized SBOM.
+                    </p>
+                  </div>
 
-                      <p className="vulnerability-summary-label">OSV Findings</p>
-                      {renderVulnerabilityList("osv")}
-                    </>
-                  ) : (
-                    <p>Vulnerability results are unavailable.</p>
-                  )}
-                </article>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">
+                      Component ID
+                    </label>
+                    <Input
+                      value={componentId}
+                      readOnly
+                      placeholder="Select a component"
+                    />
+                  </div>
 
-                <article className="dashboard-card">
-                  <h3>Impact Analysis</h3>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">
+                      Package
+                    </label>
+                    <Input
+                      value={packageName}
+                      readOnly
+                      placeholder="Package name"
+                    />
+                  </div>
 
-                  <p>
-                    Potentially impacted components:{" "}
-                    {getAnalysisSection("impactAnalysis")
-                      ?.impactedComponents?.length ?? 0}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">
+                      Version
+                    </label>
+                    <Input
+                      value={packageVersion}
+                      readOnly
+                      placeholder="Package version"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center">
+                  <FileJson className="dashboard-empty-icon mx-auto mb-3 size-12" />
+
+                  <p className="dashboard-empty-title">
+                    No SBOM selected
                   </p>
 
-                  {renderImpactedComponents()}
-                </article>
+                  <p className="dashboard-empty-description mt-1">
+                    Upload an SBOM before selecting a component.
+                  </p>
+                </div>
+              )}
 
-
-                <article className="dashboard-card">
-                  <h3>CRA Validation</h3>
-
-                  {getAnalysisSection("craValidation") ? (
-                    (() => {
-                      const cra = getAnalysisSection("craValidation");
-                      const results = Array.isArray(cra?.results) ? cra.results : [];
-                      const passedCount = results.filter(
-                        (item: any) => item.passed
-                      ).length;
-                      const failedCount = results.length - passedCount;
-
-                      return (
-                        <div className="space-y-4">
-                          <p>
-                            Result:{" "}
-                            <strong>
-                              {cra?.compliant
-                                ? "All prototype checks passed"
-                                : "Some prototype checks failed"}
-                            </strong>
-                          </p>
-
-                          <p>
-                            Checks passed: {passedCount} / {results.length}
-                          </p>
-
-                          <p>
-                            Checks failed: {failedCount}
-                          </p>
-
-                          <div className="space-y-3">
-
-                            {results.map((item: any) => {
-                              const isWarning =
-                                item.passed && Boolean(item.failureReason);
-
-                              return (
-                                <div
-                                  key={item.ruleId}
-                                  className="vulnerability-item"
-                                >
-                                  <div className="flex items-center justify-between gap-2">
-                                    <strong>
-                                      {item.ruleId}: {item.ruleName}
-                                    </strong>
-
-                                    <span
-                                      className={
-                                        isWarning
-                                          ? "text-yellow-400 font-semibold"
-                                          : item.passed
-                                            ? "text-green-400 font-semibold"
-                                            : "text-red-400 font-semibold"
-                                      }
-                                    >
-                                      {isWarning
-                                        ? "WARNING"
-                                        : item.passed
-                                          ? "PASSED"
-                                          : "FAILED"}
-                                    </span>
-                                  </div>
-
-                                  <p>{item.message}</p>
-
-                                  <div className="mt-2 space-y-2 text-sm">
-                                    <p>
-                                      <strong>Expected:</strong>{" "}
-                                      {item.expected ?? "Not provided"}
-                                    </p>
-
-                                    <p>
-                                      <strong>Actual:</strong>{" "}
-                                      {item.actual ?? "Not provided"}
-                                    </p>
-
-                                    {(!item.passed || isWarning) && (
-                                      <div
-                                        className={
-                                          isWarning
-                                            ? "rounded border border-yellow-500/30 bg-yellow-950/20 p-3 space-y-2"
-                                            : "rounded border border-red-500/30 bg-red-950/20 p-3 space-y-2"
-                                        }
-                                      >
-                                        <p
-                                          className={
-                                            isWarning
-                                              ? "text-yellow-400 font-semibold"
-                                              : "text-red-400 font-semibold"
-                                          }
-                                        >
-                                          {isWarning ? "Warning details" : "Failure reason"}
-                                        </p>
-
-                                        <p>
-                                          {item.failureReason ??
-                                            item.message ??
-                                            "No additional details provided."}
-                                        </p>
-
-                                        <p className="text-cyan-400 font-semibold">
-                                          Suggested action
-                                        </p>
-
-                                        <p>
-                                          {item.suggestedAction ??
-                                            "Check the backend logs and the corresponding validation rule."}
-                                        </p>
-                                      </div>
-                                    )}
-                                  </div>
-                                </div>
-                              );
-                            })}
-
-                          </div>
-                        </div>
-                      );
-                    })()
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  onClick={handleAnalyze}
+                  disabled={
+                    !isSuccess ||
+                    !componentId ||
+                    analysisLoading ||
+                    reportLoading
+                  }
+                >
+                  {analysisLoading ? (
+                    <>
+                      <RefreshCw className="mr-2 size-4 animate-spin" />
+                      Analyzing
+                    </>
                   ) : (
-                    <p>CRA results are unavailable.</p>
+                    <>
+                      <ShieldAlert className="mr-2 size-4" />
+                      Analyze Component
+                    </>
                   )}
-                </article>
-                <details className="dashboard-card raw-details col-span-full">
-                  <summary>View complete analysis response</summary>
-                  <pre className="result">
-                    {JSON.stringify(analysisResult, null, 2)}
+                </Button>
+
+                <Button
+                  variant="outline"
+                  onClick={handleGenerateReport}
+                  disabled={
+                    !isSuccess ||
+                    !componentId ||
+                    reportLoading ||
+                    analysisLoading
+                  }
+                >
+                  {reportLoading ? (
+                    <>
+                      <RefreshCw className="mr-2 size-4 animate-spin" />
+                      Generating
+                    </>
+                  ) : (
+                    <>
+                      <Download className="mr-2 size-4" />
+                      Generate Security Report
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              {analysisMessage && (
+                <Alert
+                  variant={
+                    analysisResult !== null
+                      ? "default"
+                      : "destructive"
+                  }
+                >
+                  {analysisResult !== null ? (
+                    <CheckCircle2 className="size-4" />
+                  ) : (
+                    <AlertCircle className="size-4" />
+                  )}
+                  <AlertDescription>
+                    {analysisMessage}
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              {reportMessage && (
+                <p className="text-sm text-muted-foreground">
+                  {reportMessage}
+                </p>
+              )}
+
+              {reportResult !== null && (
+                <details className="rounded-lg border p-3">
+                  <summary className="cursor-pointer text-sm font-medium">
+                    View generated security report
+                  </summary>
+                  <pre className="mt-3 max-h-96 overflow-auto rounded-md bg-muted p-3 text-xs">
+                    {JSON.stringify(reportResult, null, 2)}
                   </pre>
                 </details>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+              )}
 
+              {analysisLoading && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Skeleton className="h-24 w-full" />
+                  <Skeleton className="h-24 w-full" />
+                  <Skeleton className="h-40 w-full sm:col-span-2" />
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </section>
+
+        {/* Findings and workflow status */}
+        {analysisResult !== null && (
+          <section
+            id="vulnerabilities"
+            className="grid scroll-mt-20 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]"
+          >
+            <Card className="min-w-0">
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <CardTitle>Vulnerability Findings</CardTitle>
+                    <CardDescription>
+                      Unified findings from the vulnerability analysis.
+                    </CardDescription>
+                  </div>
+
+                  <Badge variant="outline">
+                    {findings.length} findings
+                  </Badge>
+                </div>
+              </CardHeader>
+
+              <CardContent>
+                <Tabs defaultValue="all">
+                  <TabsList className="mb-4">
+                    <TabsTrigger value="all">
+                      All ({findings.length})
+                    </TabsTrigger>
+                    <TabsTrigger value="nvd">
+                      NVD ({nvdFindings.length})
+                    </TabsTrigger>
+                    <TabsTrigger value="osv">
+                      OSV ({osvFindings.length})
+                    </TabsTrigger>
+                  </TabsList>
+
+                  <TabsContent value="all">
+                    {renderFindingsTable(filterFindings("all"))}
+                  </TabsContent>
+
+                  <TabsContent value="nvd">
+                    {renderFindingsTable(filterFindings("nvd"))}
+                  </TabsContent>
+
+                  <TabsContent value="osv">
+                    {renderFindingsTable(filterFindings("osv"))}
+                  </TabsContent>
+                </Tabs>
+              </CardContent>
+            </Card>
+
+            <div className="space-y-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">
+                    Workflow Status
+                  </CardTitle>
+                  <CardDescription>
+                    Current processing state.
+                  </CardDescription>
+                </CardHeader>
+
+                <CardContent className="space-y-4">
+                  <StatusRow
+                    label="SBOM upload"
+                    complete={isSuccess}
+                  />
+                  <StatusRow
+                    label="Component analysis"
+                    complete={analysisResult !== null}
+                  />
+                  <StatusRow
+                    label="Security report"
+                    complete={reportResult !== null}
+                  />
+
+                  <div className="border-t pt-3">
+                    <p className="text-xs text-muted-foreground">
+                      Selected component
+                    </p>
+                    <p className="mt-1 break-all text-sm font-medium">
+                      {packageName || "None selected"}
+                    </p>
+                    {packageVersion && (
+                      <p className="text-xs text-muted-foreground">
+                        Version {packageVersion}
+                      </p>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">
+                    Vulnerability Summary
+                  </CardTitle>
+                </CardHeader>
+
+                <CardContent className="space-y-3">
+                  <SummaryItem
+                    label="Overall severity"
+                    value={
+                      vulnerabilityAnalysis?.severity ?? "Unknown"
+                    }
+                  />
+                  <SummaryItem
+                    label="NVD findings"
+                    value={nvdFindings.length}
+                  />
+                  <SummaryItem
+                    label="OSV findings"
+                    value={osvFindings.length}
+                  />
+                  <SummaryItem
+                    label="Unique findings"
+                    value={findings.length}
+                  />
+                </CardContent>
+              </Card>
+            </div>
+          </section>
+        )}
+
+        {/* Impact analysis */}
+        {analysisResult !== null && (
+          <section
+            id="impact-analysis"
+            className="scroll-mt-20"
+          >
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <CardTitle>Dependency Impact Analysis</CardTitle>
+                    <CardDescription>
+                      Components identified as potentially impacted by the selected vulnerable component.
+                    </CardDescription>
+                  </div>
+
+                  <Badge variant="outline">
+                    {impactedComponents.length} impacted
+                  </Badge>
+                </div>
+              </CardHeader>
+
+              <CardContent>
+                {impactedComponents.length === 0 ? (
+                  <EmptyState
+                    icon={<Network className="size-8" />}
+                    title="No impacted components returned"
+                    description="The current analysis did not identify any impacted components."
+                  />
+                ) : (
+                  <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                    {impactedComponents.map(
+                      (component: any, index: number) => (
+                        <div
+                          key={`${component.id ?? component.name}-${index}`}
+                          className="rounded-lg border p-4"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <Package className="size-4 shrink-0 text-muted-foreground" />
+                              <p className="truncate text-sm font-semibold">
+                                {component.name ?? "Unknown component"}
+                              </p>
+                            </div>
+                            <Badge variant="secondary">
+                              Impacted
+                            </Badge>
+                          </div>
+
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            Version: {component.version ?? "Unknown"}
+                          </p>
+
+                          <p className="mt-2 break-all font-mono text-xs text-muted-foreground">
+                            {component.id ?? "Component ID unavailable"}
+                          </p>
+                        </div>
+                      )
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </section>
+        )}
+
+        {/* CRA validation */}
+        {analysisResult !== null && (
+          <section
+            id="cra-validation"
+            className="scroll-mt-20"
+          >
+            <Card>
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <CardTitle>CRA Prototype Validation</CardTitle>
+                    <CardDescription>
+                      Results from the system's configured validation rules.
+                      This is a prototype assessment, not formal CRA certification.
+                    </CardDescription>
+                  </div>
+
+                  {craValidation && (
+                    <Badge
+                      variant="outline"
+                      className={
+                        craValidation.compliant
+                          ? "border-green-500/40 bg-green-500/10 text-green-700 dark:text-green-400"
+                          : "border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-400"
+                      }
+                    >
+                      {craValidation.compliant
+                        ? "Prototype checks passed"
+                        : "Checks require attention"}
+                    </Badge>
+                  )}
+                </div>
+              </CardHeader>
+
+              <CardContent className="space-y-4">
+                {!craValidation || craResults.length === 0 ? (
+                  <EmptyState
+                    icon={<ShieldCheck className="size-8" />}
+                    title="CRA results unavailable"
+                    description="No validation results were returned by the backend."
+                  />
+                ) : (
+                  <>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <SummaryItem
+                        label="Total checks"
+                        value={craResults.length}
+                      />
+                      <SummaryItem
+                        label="Passed"
+                        value={craPassedCount}
+                      />
+                      <SummaryItem
+                        label="Failed"
+                        value={craFailedCount}
+                      />
+                    </div>
+
+                    <div className="space-y-3">
+                      {craResults.map((item: any) => (
+                        <div
+                          key={item.ruleId}
+                          className="rounded-lg border p-4"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <p className="text-sm font-semibold">
+                                {item.ruleId}: {item.ruleName}
+                              </p>
+                            </div>
+
+                            <Badge
+                              variant="outline"
+                              className={
+                                item.passed
+                                  ? "border-green-500/40 bg-green-500/10 text-green-700 dark:text-green-400"
+                                  : "border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-400"
+                              }
+                            >
+                              {item.passed ? "Passed" : "Failed"}
+                            </Badge>
+                          </div>
+
+                          <p className="mt-2 text-sm text-muted-foreground">
+                            {item.message}
+                          </p>
+
+                          {(item.expected !== undefined ||
+                            item.actual !== undefined) && (
+                              <div className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
+                                <div className="rounded-md bg-muted/50 p-2">
+                                  <p className="font-medium">
+                                    Expected
+                                  </p>
+                                  <p className="mt-1 break-words text-muted-foreground">
+                                    {item.expected ?? "Not provided"}
+                                  </p>
+                                </div>
+
+                                <div className="rounded-md bg-muted/50 p-2">
+                                  <p className="font-medium">
+                                    Actual
+                                  </p>
+                                  <p className="mt-1 break-words text-muted-foreground">
+                                    {item.actual ?? "Not provided"}
+                                  </p>
+                                </div>
+                              </div>
+                            )}
+
+                          {!item.passed && (
+                            <div className="mt-3 rounded-md border border-red-500/20 bg-red-500/5 p-3 text-sm">
+                              <p className="font-medium text-red-700 dark:text-red-400">
+                                Suggested action
+                              </p>
+                              <p className="mt-1 text-muted-foreground">
+                                {item.suggestedAction ??
+                                  item.failureReason ??
+                                  "Review the corresponding validation rule and SBOM metadata."}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          </section>
+        )}
+
+        {/* Complete response */}
+        {analysisResult !== null && (
+          <section>
+            <details className="rounded-lg border bg-card p-4">
+              <summary className="cursor-pointer text-sm font-medium">
+                View complete analysis response
+              </summary>
+
+              <pre className="mt-4 max-h-[500px] overflow-auto rounded-md bg-muted p-4 text-xs">
+                {JSON.stringify(analysisResult, null, 2)}
+              </pre>
+            </details>
+          </section>
+        )}
+
+        <footer className="border-t pt-4 text-xs text-muted-foreground">
+          Centralized SBOM Management System
+        </footer>
       </main>
+    </AppShell>
+  );
+}
+
+function MetricCard({
+  title,
+  value,
+  description,
+  icon,
+}: {
+  title: string;
+  value: string | number;
+  description: string;
+  icon: React.ReactNode;
+}) {
+  return (
+    <Card>
+      <CardContent className="flex items-start justify-between gap-3 p-5">
+        <div className="min-w-0">
+          <p className="dashboard-metric-title">
+            {title}
+          </p>
+
+          <p className="dashboard-metric-value mt-2">
+            {value}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {description}
+          </p>
+        </div>
+
+        <div className="dashboard-metric-icon">
+          {icon}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function SummaryItem({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | number;
+}) {
+  return (
+    <div className="rounded-lg border bg-muted/30 p-3">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-1 break-words text-sm font-semibold">
+        {value}
+      </p>
+    </div>
+  );
+}
+
+function StatusRow({
+  label,
+  complete,
+}: {
+  label: string;
+  complete: boolean;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-sm">{label}</span>
+
+      <Badge
+        variant="outline"
+        className={
+          complete
+            ? "border-green-500/40 bg-green-500/10 text-green-700 dark:text-green-400"
+            : "text-muted-foreground"
+        }
+      >
+        {complete ? (
+          <>
+            <CheckCircle2 className="mr-1 size-3" />
+            Complete
+          </>
+        ) : (
+          "Pending"
+        )}
+      </Badge>
+    </div>
+  );
+}
+
+function EmptyState({
+  icon,
+  title,
+  description,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed p-8 text-center">
+      <div className="mb-3 text-muted-foreground">
+        {icon}
+      </div>
+      <p className="font-medium">{title}</p>
+      <p className="mt-1 max-w-md text-sm text-muted-foreground">
+        {description}
+      </p>
     </div>
   );
 }

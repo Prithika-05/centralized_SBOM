@@ -1,13 +1,45 @@
 import { neo4jDriver } from "../config/neo4j.js";
 import { NormalizedSBOM } from "../modules/sbom/normalizer.js";
 
-export async function storeSBOM(
-  sbom: NormalizedSBOM
-  ): Promise<string> {
+
+export async function deleteAllSBOMs(): Promise<void> {
   const session = neo4jDriver.session();
 
   try {
-    const sbomId = await session.executeWrite(async (tx) => {
+    await session.executeWrite(async (tx) => {
+      await tx.run(`
+        MATCH (s:SBOM)
+        OPTIONAL MATCH (s)-[:CONTAINS]->(c:Component)
+        WITH collect(DISTINCT s) AS sboms,
+             collect(DISTINCT c) AS components
+
+        OPTIONAL MATCH ()-[r:DEPENDS_ON]-()
+        WITH sboms, components, collect(DISTINCT r) AS relationships
+
+        FOREACH (rel IN relationships | DELETE rel)
+        FOREACH (sbom IN sboms | DETACH DELETE sbom)
+
+        WITH components
+        UNWIND components AS component
+        WITH DISTINCT component
+        WHERE NOT EXISTS {
+          MATCH (:SBOM)-[:CONTAINS]->(component)
+        }
+        DETACH DELETE component
+      `);
+    });
+  } finally {
+    await session.close();
+  }
+}
+
+export async function storeSBOM(
+  sbom: NormalizedSBOM
+): Promise<string> {
+  const session = neo4jDriver.session();
+
+  try {
+    return await session.executeWrite(async (tx) => {
       const result = await tx.run(
         `
         CREATE (s:SBOM {
@@ -16,31 +48,30 @@ export async function storeSBOM(
         })
         RETURN elementId(s) AS sbomId
         `,
-        {
-          format: sbom.format,
-        }
+        { format: sbom.format }
       );
 
       const sbomId = result.records[0].get("sbomId");
 
-      // Create component nodes
+      // Create components belonging to this SBOM.
       for (const component of sbom.components) {
         await tx.run(
           `
           MATCH (s:SBOM)
           WHERE elementId(s) = $sbomId
 
-          MERGE (c:Component {id: $id})
-          SET
-            c.name = $name,
-            c.version = $version,
-            c.supplier = $supplier,
-            c.packageId = $packageId,
-            c.ecosystem = $ecosystem,
-            c.licenses = $licenses,
-            c.hashes = $hashes
+          CREATE (c:Component {
+            id: $id,
+            name: $name,
+            version: $version,
+            supplier: $supplier,
+            packageId: $packageId,
+            ecosystem: $ecosystem,
+            licenses: $licenses,
+            hashes: $hashes
+          })
 
-          MERGE (s)-[:CONTAINS]->(c)
+          CREATE (s)-[:CONTAINS]->(c)
           `,
           {
             sbomId,
@@ -56,15 +87,21 @@ export async function storeSBOM(
         );
       }
 
-      // Create SBOM-specific dependency relationships
+      // Create dependency relationships within this SBOM.
       for (const component of sbom.components) {
         for (const dependency of component.dependencies) {
           await tx.run(
             `
             MATCH (source:Component {id: $sourceId})
-            MATCH (target:Component {id: $targetId})
+                  <-[:CONTAINS]-(s:SBOM)
+            WHERE elementId(s) = $sbomId
 
-            MERGE (source)-[r:DEPENDS_ON {sbomId: $sbomId}]->(target)
+            MATCH (s)-[:CONTAINS]->
+                  (target:Component {id: $targetId})
+
+            CREATE (source)-[:DEPENDS_ON {
+              sbomId: $sbomId
+            }]->(target)
             `,
             {
               sbomId,
@@ -74,14 +111,14 @@ export async function storeSBOM(
           );
         }
       }
+
       return sbomId;
     });
-    return sbomId;
   } finally {
     await session.close();
   }
-  
 }
+
 
 
 export async function hasValidatedSBOM(

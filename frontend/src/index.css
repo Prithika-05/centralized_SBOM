@@ -3,35 +3,59 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  :root {
-    --background: 0 0% 3%; /* Almost black */
-    --foreground: 142 76% 36%; /* Hacker Green */
-    --card: 0 0% 5%;
-    --card-foreground: 142 76% 36%;
-    --primary: 142 76% 36%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 180 100% 40%; /* Cyan */
-    --muted: 0 0% 10%;
-    --border: 142 76% 20%;
-    --input: 0 0% 10%;
-    --ring: 142 76% 36%;
-  }
+
+
+@import "tailwindcss";
+
+:root {
+  --background: 220 20% 96%;
+  --foreground: 218 30% 18%;
+
+  --card: 0 0% 100%;
+  --card-foreground: 218 30% 18%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 218 30% 18%;
+
+  --primary: 215 28% 35%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 216 25% 91%;
+  --secondary-foreground: 218 30% 22%;
+
+  --muted: 216 20% 92%;
+  --muted-foreground: 215 13% 45%;
+
+  --accent: 215 35% 92%;
+  --accent-foreground: 215 35% 28%;
+
+  --destructive: 0 65% 52%;
+  --destructive-foreground: 0 0% 100%;
+
+  --border: 216 18% 87%;
+  --input: 216 18% 87%;
+  --ring: 215 28% 45%;
+
+  --radius: 0.75rem;
+
+  --sidebar-background: 216 25% 93%;
+  --sidebar-foreground: 218 25% 24%;
+  --sidebar-primary: 215 28% 35%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 215 30% 88%;
+  --sidebar-accent-foreground: 218 30% 22%;
+  --sidebar-border: 216 18% 86%;
+  --sidebar-ring: 215 28% 45%;
 }
 
 @layer base {
-  body {
-    @apply bg-black text-green-500 font-mono antialiased min-h-screen;
-    /* Matrix Grid Background */
-    background-image: 
-      linear-gradient(rgba(0, 255, 65, 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(0, 255, 65, 0.03) 1px, transparent 1px);
-    background-size: 30px 30px;
-    background-position: center center;
+  * {
+    border-color: hsl(var(--border));
   }
 
-  /* Custom Scrollbar */
-  ::-webkit-scrollbar { width: 6px; }
-  ::-webkit-scrollbar-track { background: #000; }
-  ::-webkit-scrollbar-thumb { background: #22c55e; border-radius: 3px; }
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  }
 }

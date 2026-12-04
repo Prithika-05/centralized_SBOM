@@ -9,6 +9,7 @@ import { normalizeSBOM } from "../modules/sbom/normalizer.js";
 import {
   storeSBOM,
   deleteSBOM,
+  deleteAllSBOMs,
 } from "../services/sbomGraphService.js";
 
 
@@ -53,6 +54,10 @@ router.post("/upload", upload.single("sbom"), async (req, res, next) => {
     // 6. Normalize parsed SBOM
     const normalizedSBOM = normalizeSBOM(parsedSBOM);
 
+    // Delete previous SBOM data before storing the new SBOM.
+    await deleteAllSBOMs();
+
+    // Store the newly uploaded SBOM.
     const sbomId = await storeSBOM(normalizedSBOM);
 
     // 7. Return result
