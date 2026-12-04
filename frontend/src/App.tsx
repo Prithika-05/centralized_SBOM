@@ -472,8 +472,8 @@ function App() {
     }
 
     return (
-      <div className="overflow-x-auto">
-        <Table>
+      <div className="dashboard-table-scroll">
+        <Table className="dashboard-findings-table">
           <TableHeader>
             <TableRow>
               <TableHead>Identifier</TableHead>
@@ -525,7 +525,7 @@ function App() {
                         View
                       </summary>
 
-                      <div className="mt-2 max-w-md rounded-lg border bg-muted/40 p-3 text-xs">
+                      <div className="mt-2 max-h-80 max-w-md overflow-y-auto rounded-lg border bg-muted/40 p-3 text-xs">
                         {item.cvssScore !== undefined && (
                           <p className="mb-2">
                             <strong>CVSS score:</strong>{" "}
@@ -663,7 +663,7 @@ function App() {
                 </div>
 
                 <div>
-                  <h2 className="text-lg font-bold text-slate-800">
+                  <h2 className="text-lg font-bold text-[#344e70]">
                     SBOM Management
                   </h2>
                   <p className="text-sm text-slate-500">
@@ -700,7 +700,7 @@ function App() {
                 <Button
                   onClick={handleUpload}
                   disabled={loading || !file}
-                  className="dashboard-primary-button sm:min-w-36"
+                  className="!bg-[#58769d] !text-white hover:!bg-[#405c80] disabled:!opacity-50 sm:min-w-36"
                 >
                   {loading ? (
                     <>
@@ -739,6 +739,7 @@ function App() {
               {message && (
                 <Alert
                   variant={isSuccess ? "default" : "destructive"}
+                  
                 >
                   {isSuccess ? (
                     <CheckCircle2 className="size-4" />
@@ -746,7 +747,7 @@ function App() {
                     <AlertCircle className="size-4" />
                   )}
 
-                  <AlertTitle>
+                  <AlertTitle className="!text-[#344e70] !font-bold">
                     {isSuccess ? "Upload successful" : "Upload status"}
                   </AlertTitle>
 
@@ -802,7 +803,7 @@ function App() {
         >
           <Card>
             <CardHeader>
-              <CardTitle className="dashboard-section-title">
+              <CardTitle className="text-lg font-bold text-[#344e70]">
                 Security Analysis
               </CardTitle>
               <CardDescription className="dashboard-section-description">
@@ -850,7 +851,7 @@ function App() {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">
+                    <label className="dashboard-label">
                       Component ID
                     </label>
                     <Input
@@ -861,7 +862,7 @@ function App() {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">
+                    <label className="dashboard-label">
                       Package
                     </label>
                     <Input
@@ -872,7 +873,7 @@ function App() {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">
+                    <label className="dashboard-label">
                       Version
                     </label>
                     <Input
@@ -899,6 +900,7 @@ function App() {
               <div className="flex flex-wrap gap-2">
                 <Button
                   onClick={handleAnalyze}
+                   className="!bg-[#58769d] !text-white hover:!bg-[#405c80] disabled:!opacity-50"
                   disabled={
                     !isSuccess ||
                     !componentId ||
@@ -922,6 +924,7 @@ function App() {
                 <Button
                   variant="outline"
                   onClick={handleGenerateReport}
+                  className="!border-[#58769d] !bg-white !text-[#344e70] hover:!bg-[#e5edf8] disabled:!opacity-50"
                   disabled={
                     !isSuccess ||
                     !componentId ||
@@ -945,21 +948,27 @@ function App() {
 
               {analysisMessage && (
                 <Alert
-                  variant={
-                    analysisResult !== null
-                      ? "default"
-                      : "destructive"
-                  }
-                >
-                  {analysisResult !== null ? (
-                    <CheckCircle2 className="size-4" />
-                  ) : (
-                    <AlertCircle className="size-4" />
-                  )}
-                  <AlertDescription>
-                    {analysisMessage}
-                  </AlertDescription>
-                </Alert>
+  variant={isSuccess ? "default" : "destructive"}
+  className={
+    isSuccess
+      ? "border-green-500/50 !bg-green-50 !text-green-800"
+      : ""
+  }
+>
+  {isSuccess ? (
+    <CheckCircle2 className="size-4 text-green-600" />
+  ) : (
+    <AlertCircle className="size-4" />
+  )}
+
+  <AlertTitle className="font-bold">
+    {isSuccess ? "Upload successful" : "Upload status"}
+  </AlertTitle>
+
+  <AlertDescription className={isSuccess ? "!text-green-700" : ""}>
+    {message}
+  </AlertDescription>
+</Alert>
               )}
 
               {reportMessage && (
@@ -1013,7 +1022,7 @@ function App() {
               </CardHeader>
 
               <CardContent>
-                <Tabs defaultValue="all">
+                <Tabs defaultValue="all" className="min-w-0">
                   <TabsList className="mb-4">
                     <TabsTrigger value="all">
                       All ({findings.length})
@@ -1026,15 +1035,15 @@ function App() {
                     </TabsTrigger>
                   </TabsList>
 
-                  <TabsContent value="all">
+                  <TabsContent value="all" className="min-w-0">
                     {renderFindingsTable(filterFindings("all"))}
                   </TabsContent>
 
-                  <TabsContent value="nvd">
+                  <TabsContent value="nvd" className="min-w-0">
                     {renderFindingsTable(filterFindings("nvd"))}
                   </TabsContent>
 
-                  <TabsContent value="osv">
+                  <TabsContent value="osv" className="min-w-0">
                     {renderFindingsTable(filterFindings("osv"))}
                   </TabsContent>
                 </Tabs>
@@ -1239,71 +1248,88 @@ function App() {
                     </div>
 
                     <div className="space-y-3">
-                      {craResults.map((item: any) => (
-                        <div
-                          key={item.ruleId}
-                          className="rounded-lg border p-4"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                              <p className="text-sm font-semibold">
-                                {item.ruleId}: {item.ruleName}
-                              </p>
-                            </div>
+                      {craResults.map((item: any) => {
+  const isWarning =
+    item.passed &&
+    typeof item.message === "string" &&
+    item.message.toLowerCase().startsWith("warning");
 
-                            <Badge
-                              variant="outline"
-                              className={
-                                item.passed
-                                  ? "border-green-500/40 bg-green-500/10 text-green-700 dark:text-green-400"
-                                  : "border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-400"
-                              }
-                            >
-                              {item.passed ? "Passed" : "Failed"}
-                            </Badge>
-                          </div>
+  return (
+    <div
+      key={item.ruleId}
+      className={`rounded-lg border p-4 ${
+        isWarning ? "border-amber-500/50 bg-amber-50" : ""
+      }`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-semibold text-[#344e70]">
+          {item.ruleId}: {item.ruleName}
+        </p>
 
-                          <p className="mt-2 text-sm text-muted-foreground">
-                            {item.message}
-                          </p>
+        <Badge
+          variant="outline"
+          className={
+            isWarning
+              ? "border-amber-500/50 bg-amber-100 text-amber-800"
+              : item.passed
+              ? "border-green-500/40 bg-green-500/10 text-green-700"
+              : "border-red-500/40 bg-red-500/10 text-red-700"
+          }
+        >
+          {isWarning ? (
+            <>
+              <AlertTriangle className="mr-1 size-3" />
+              Passed with warning
+            </>
+          ) : item.passed ? (
+            "Passed"
+          ) : (
+            "Failed"
+          )}
+        </Badge>
+      </div>
 
-                          {(item.expected !== undefined ||
-                            item.actual !== undefined) && (
-                              <div className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
-                                <div className="rounded-md bg-muted/50 p-2">
-                                  <p className="font-medium">
-                                    Expected
-                                  </p>
-                                  <p className="mt-1 break-words text-muted-foreground">
-                                    {item.expected ?? "Not provided"}
-                                  </p>
-                                </div>
+      <p
+        className={`mt-2 text-sm ${
+          isWarning ? "font-medium text-amber-800" : "text-muted-foreground"
+        }`}
+      >
+        {item.message}
+      </p>
 
-                                <div className="rounded-md bg-muted/50 p-2">
-                                  <p className="font-medium">
-                                    Actual
-                                  </p>
-                                  <p className="mt-1 break-words text-muted-foreground">
-                                    {item.actual ?? "Not provided"}
-                                  </p>
-                                </div>
-                              </div>
-                            )}
+      {(item.expected !== undefined || item.actual !== undefined) && (
+        <div className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
+          <div className="rounded-md bg-muted/50 p-2">
+            <p className="font-medium">Expected</p>
+            <p className="mt-1 break-words text-muted-foreground">
+              {item.expected ?? "Not provided"}
+            </p>
+          </div>
 
-                          {!item.passed && (
-                            <div className="mt-3 rounded-md border border-red-500/20 bg-red-500/5 p-3 text-sm">
-                              <p className="font-medium text-red-700 dark:text-red-400">
-                                Suggested action
-                              </p>
-                              <p className="mt-1 text-muted-foreground">
-                                {item.suggestedAction ??
-                                  item.failureReason ??
-                                  "Review the corresponding validation rule and SBOM metadata."}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      ))}
+          <div className={`rounded-md p-2 ${isWarning ? "bg-amber-100" : "bg-muted/50"}`}>
+            <p className="font-medium">Actual</p>
+            <p className={`mt-1 break-words ${isWarning ? "text-amber-800" : "text-muted-foreground"}`}>
+              {item.actual ?? "Not provided"}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {!item.passed && (
+        <div className="mt-3 rounded-md border border-red-500/20 bg-red-500/5 p-3 text-sm">
+          <p className="font-medium text-red-700 dark:text-red-400">
+            Suggested action
+          </p>
+          <p className="mt-1 text-muted-foreground">
+            {item.suggestedAction ??
+              item.failureReason ??
+              "Review the corresponding validation rule and SBOM metadata."}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+})}
                     </div>
                   </>
                 )}

@@ -132,17 +132,17 @@ export function AppShell({
         {/* Sidebar Header */}
         <SidebarHeader className="p-4">
           <div className="flex items-center gap-3">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#58769d] text-white">
               <ShieldCheck className="size-5" />
             </div>
 
             <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-              <p className="truncate text-sm font-semibold">
-                CreatorHub Security
+              <p className="truncate text-sm font-bold text-[#344e70]">
+                Centralized SBOM
               </p>
 
-              <p className="text-xs text-muted-foreground">
-                SBOM Management
+              <p className="text-xs text-slate-500">
+                Management System
               </p>
             </div>
           </div>
@@ -153,7 +153,7 @@ export function AppShell({
         {/* Sidebar Navigation */}
         <SidebarContent>
           <SidebarGroup>
-            <SidebarGroupLabel>
+            <SidebarGroupLabel className="text-xs font-bold uppercase tracking-wide text-[#344e70]">
               Workspace
             </SidebarGroupLabel>
 
@@ -165,11 +165,12 @@ export function AppShell({
 
                   return (
                     <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton
+                     <SidebarMenuButton
                         tooltip={item.label}
                         onClick={() => navigateTo(section)}
+                        className="font-semibold text-[#344e70] hover:bg-[#e5edf8] hover:text-[#344e70]"
                       >
-                        <Icon className="size-4" />
+                        <Icon className="size-4 text-[#58769d]" />
                         <span>{item.label}</span>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -184,9 +185,9 @@ export function AppShell({
         <SidebarFooter className="p-3">
           <div className="rounded-lg border bg-card p-3 group-data-[collapsible=icon]:hidden">
             <div className="flex items-center gap-2">
-              <Activity className="size-4 text-muted-foreground" />
+              <Activity className="size-4 text-[#58769d]" />
 
-              <span className="text-xs font-medium">
+              <span className="text-xs font-bold text-[#344e70]">
                 Local API configuration
               </span>
             </div>
@@ -237,33 +238,6 @@ export function AppShell({
           {/* Header Actions */}
           <div className="flex items-center gap-2">
 
-            {/* Desktop Search */}
-            <Button
-              variant="outline"
-              size="sm"
-              className="hidden w-40 justify-start text-muted-foreground sm:flex"
-              onClick={() => setCommandOpen(true)}
-            >
-              <Search className="mr-2 size-4" />
-
-              Search
-
-              <kbd className="ml-auto rounded border px-1.5 py-0.5 text-[10px]">
-                ⌘ K
-              </kbd>
-            </Button>
-
-            {/* Mobile Search */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="sm:hidden"
-              onClick={() => setCommandOpen(true)}
-              aria-label="Open navigation search"
-            >
-              <Search className="size-4" />
-            </Button>
-
             {/* Upload Button */}
             <Button
               size="sm"
@@ -292,11 +266,6 @@ export function AppShell({
                   />
                 }
               >
-                <Avatar className="size-8">
-                  <AvatarFallback>
-                    CS
-                  </AvatarFallback>
-                </Avatar>
               </DropdownMenuTrigger>
 
               <DropdownMenuContent align="end">

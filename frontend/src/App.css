@@ -143,3 +143,95 @@
 .dashboard-accent-icon {
   color: var(--sbom-accent);
 }
+
+
+/* ==========================================
+   VULNERABILITY FINDINGS TABLE SCROLLING
+========================================== */
+
+.dashboard-table-scroll {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Actual scroll container inside shadcn Table */
+.dashboard-table-scroll [data-slot="table-container"] {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+
+  overflow-x: scroll !important;
+  overflow-y: hidden !important;
+
+  scrollbar-width: auto;
+  scrollbar-color: #58769d #e5edf8;
+
+  border: 1px solid #dce2e9;
+  border-radius: 8px;
+}
+
+/* Force horizontal overflow */
+.dashboard-table-scroll [data-slot="table"] {
+  width: 1200px !important;
+  min-width: 1200px !important;
+  table-layout: auto;
+}
+
+/* Scrollbar appearance - Chrome and Edge */
+.dashboard-table-scroll [data-slot="table-container"]::-webkit-scrollbar {
+  height: 13px;
+}
+
+.dashboard-table-scroll [data-slot="table-container"]::-webkit-scrollbar-track {
+  background: #e5edf8;
+  border-radius: 10px;
+}
+
+.dashboard-table-scroll [data-slot="table-container"]::-webkit-scrollbar-thumb {
+  background: #8299b5;
+  border: 2px solid #e5edf8;
+  border-radius: 10px;
+}
+
+.dashboard-table-scroll [data-slot="table-container"]::-webkit-scrollbar-thumb:hover {
+  background: #405c80;
+}
+
+/* Table cell spacing */
+.dashboard-table-scroll [data-slot="table-head"],
+.dashboard-table-scroll [data-slot="table-cell"] {
+  padding: 12px 14px;
+}
+
+/* Card titles (Vulnerability Findings, Workflow Status, etc.) */
+[data-slot="card-title"] {
+  color: var(--sbom-accent-text);
+  font-weight: 750;
+}
+
+/* Outline button (Generate Security Report) */
+.dashboard-outline-button {
+  background: #ffffff !important;
+  color: var(--sbom-accent-text) !important;
+  border: 1px solid var(--sbom-accent) !important;
+  font-weight: 600 !important;
+}
+
+.dashboard-outline-button:hover:not(:disabled) {
+  background: var(--sbom-accent-light) !important;
+}
+
+/* Green success alert */
+.dashboard-alert-success {
+  background: #f0fdf4 !important;
+  border: 1px solid #86efac !important;
+  color: #166534 !important;
+}
+
+.dashboard-alert-success [data-slot="alert-title"],
+.dashboard-alert-success [data-slot="alert-description"] {
+  color: #166534 !important;
+}
