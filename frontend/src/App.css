@@ -235,3 +235,71 @@
 .dashboard-alert-success [data-slot="alert-description"] {
   color: #166534 !important;
 }
+
+/* SBOM file drop zone */
+.dashboard-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 220px;
+  padding: 32px 24px;
+  text-align: center;
+  cursor: pointer;
+  border: 2px dashed var(--sbom-accent-border);
+  border-radius: 14px;
+  background: #f8fafd;
+  transition: background 0.2s ease, border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.dashboard-dropzone:hover,
+.dashboard-dropzone-active {
+  border-color: var(--sbom-accent);
+  background: var(--sbom-accent-light);
+  box-shadow: 0 0 0 4px rgba(88, 118, 157, 0.12);
+}
+
+.dashboard-dropzone-filled {
+  border-style: solid;
+  border-color: var(--sbom-accent);
+  background: var(--sbom-accent-light);
+}
+
+.dashboard-dropzone-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 6px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 1px solid var(--sbom-accent-border);
+  color: var(--sbom-accent);
+}
+
+.dashboard-dropzone-title {
+  color: var(--sbom-accent-text);
+  font-size: 1.05rem;
+  font-weight: 700;
+  word-break: break-all;
+}
+
+.dashboard-dropzone-hint {
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+.dashboard-dropzone-badge {
+  margin-top: 8px;
+  padding: 3px 12px;
+  border-radius: 9999px;
+  border: 1px solid var(--sbom-accent-border);
+  background: #ffffff;
+  color: var(--sbom-accent-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+}

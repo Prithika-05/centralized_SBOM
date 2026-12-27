@@ -89,6 +89,7 @@ function App() {
   const [reportResult, setReportResult] = useState<unknown>(null);
 
   const [sbomId, setSbomId] = useState("");
+  const [dragActive, setDragActive] = useState(false);
 
   function getUploadedComponents(): UploadedComponent[] {
     if (typeof result !== "object" || result === null) {
@@ -167,7 +168,12 @@ function App() {
     setReportResult(null);
     setReportMessage("");
   }
-
+  function handleFileChosen(selected: File | null) {
+    setFile(selected);
+    setMessage("");
+    setResult(null);
+    setIsSuccess(false);
+  }
   async function handleUpload() {
     if (!file) {
       setMessage("Please select an SBOM file first.");
@@ -507,12 +513,14 @@ function App() {
                     </Badge>
                   </TableCell>
 
-                  <TableCell className="max-w-sm">
-                    <p className="line-clamp-2 text-sm text-muted-foreground">
-                      {item.description ??
+                  <TableCell className="min-w-[420px] max-w-xl whitespace-normal">
+                    <ExpandableDescription
+                      text={
+                        item.description ??
                         item.summary ??
-                        "No description provided."}
-                    </p>
+                        "No description provided."
+                      }
+                    />
                   </TableCell>
 
                   <TableCell className="text-xs text-muted-foreground">
@@ -674,46 +682,74 @@ function App() {
             </CardHeader>
 
             <CardContent className="space-y-4">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                <div className="min-w-0 flex-1 space-y-2">
-                  <label htmlFor="sbom-file" className="dashboard-file-label">
-                    Select SBOM File
-                  </label>
-                  <Input
-                    ref={fileInputRef}
-                    id="sbom-file"
-                    type="file"
-                    accept=".json,application/json"
-                    onChange={(event) => {
-                      setFile(event.target.files?.[0] ?? null);
-                      setMessage("");
-                      setResult(null);
-                      setIsSuccess(false);
-                    }}
-                  />
+              <div className="space-y-4">
+                <input
+                  ref={fileInputRef}
+                  id="sbom-file"
+                  type="file"
+                  accept=".json,application/json"
+                  className="sr-only"
+                  onChange={(event) =>
+                    handleFileChosen(event.target.files?.[0] ?? null)
+                  }
+                />
 
-                  <p className="text-xs text-muted-foreground">
-                    Choose a valid JSON SBOM file for processing.
-                  </p>
-                </div>
-
-                <Button
-                  onClick={handleUpload}
-                  disabled={loading || !file}
-                  className="!bg-[#58769d] !text-white hover:!bg-[#405c80] disabled:!opacity-50 sm:min-w-36"
+                <label
+                  htmlFor="sbom-file"
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    setDragActive(true);
+                  }}
+                  onDragLeave={() => setDragActive(false)}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    setDragActive(false);
+                    const dropped = event.dataTransfer.files?.[0];
+                    if (dropped) handleFileChosen(dropped);
+                  }}
+                  className={`block cursor-pointer rounded-lg border border-dashed p-6 text-center transition-colors hover:bg-[#e5edf8] ${dragActive || file
+                      ? "border-[#58769d] bg-[#e5edf8]"
+                      : "border-slate-300"
+                    }`}
                 >
-                  {loading ? (
+                  <FileJson className="dashboard-empty-icon mx-auto mb-3 size-12" />
+
+                  {file ? (
                     <>
-                      <RefreshCw className="mr-2 size-4 animate-spin" />
-                      Processing
+                      <p className="dashboard-empty-title break-all">{file.name}</p>
+                      <p className="dashboard-empty-description mt-1">
+                        {(file.size / 1024).toFixed(1)} KB · Click to choose a different file
+                      </p>
                     </>
                   ) : (
                     <>
-                      <FileJson className="mr-2 size-4" />
-                      Upload SBOM
+                      <p className="dashboard-empty-title">Select an SBOM file</p>
+                      <p className="dashboard-empty-description mt-1">
+                        Click to browse or drag and drop a JSON SBOM (SPDX or CycloneDX).
+                      </p>
                     </>
                   )}
-                </Button>
+                </label>
+
+                <div className="flex justify-center">
+                  <Button
+                    onClick={handleUpload}
+                    disabled={loading || !file}
+                    className="h-11 min-w-48 !bg-[#58769d] !text-white hover:!bg-[#405c80] disabled:!opacity-50"
+                  >
+                    {loading ? (
+                      <>
+                        <RefreshCw className="mr-2 size-4 animate-spin" />
+                        Processing
+                      </>
+                    ) : (
+                      <>
+                        <FileJson className="mr-2 size-4" />
+                        Upload SBOM
+                      </>
+                    )}
+                  </Button>
+                </div>
               </div>
 
               {file && (
@@ -739,7 +775,7 @@ function App() {
               {message && (
                 <Alert
                   variant={isSuccess ? "default" : "destructive"}
-                  
+
                 >
                   {isSuccess ? (
                     <CheckCircle2 className="size-4" />
@@ -900,7 +936,7 @@ function App() {
               <div className="flex flex-wrap gap-2">
                 <Button
                   onClick={handleAnalyze}
-                   className="!bg-[#58769d] !text-white hover:!bg-[#405c80] disabled:!opacity-50"
+                  className="!bg-[#58769d] !text-white hover:!bg-[#405c80] disabled:!opacity-50"
                   disabled={
                     !isSuccess ||
                     !componentId ||
@@ -948,27 +984,27 @@ function App() {
 
               {analysisMessage && (
                 <Alert
-  variant={isSuccess ? "default" : "destructive"}
-  className={
-    isSuccess
-      ? "border-green-500/50 !bg-green-50 !text-green-800"
-      : ""
-  }
->
-  {isSuccess ? (
-    <CheckCircle2 className="size-4 text-green-600" />
-  ) : (
-    <AlertCircle className="size-4" />
-  )}
+                  variant={isSuccess ? "default" : "destructive"}
+                  className={
+                    isSuccess
+                      ? "border-green-500/50 !bg-green-50 !text-green-800"
+                      : ""
+                  }
+                >
+                  {isSuccess ? (
+                    <CheckCircle2 className="size-4 text-green-600" />
+                  ) : (
+                    <AlertCircle className="size-4" />
+                  )}
 
-  <AlertTitle className="font-bold">
-    {isSuccess ? "Upload successful" : "Upload status"}
-  </AlertTitle>
+                  <AlertTitle className="font-bold">
+                    {isSuccess ? "Upload successful" : "Upload status"}
+                  </AlertTitle>
 
-  <AlertDescription className={isSuccess ? "!text-green-700" : ""}>
-    {message}
-  </AlertDescription>
-</Alert>
+                  <AlertDescription className={isSuccess ? "!text-green-700" : ""}>
+                    {message}
+                  </AlertDescription>
+                </Alert>
               )}
 
               {reportMessage && (
@@ -1249,87 +1285,85 @@ function App() {
 
                     <div className="space-y-3">
                       {craResults.map((item: any) => {
-  const isWarning =
-    item.passed &&
-    typeof item.message === "string" &&
-    item.message.toLowerCase().startsWith("warning");
+                        const isWarning =
+                          item.passed &&
+                          typeof item.message === "string" &&
+                          item.message.toLowerCase().startsWith("warning");
 
-  return (
-    <div
-      key={item.ruleId}
-      className={`rounded-lg border p-4 ${
-        isWarning ? "border-amber-500/50 bg-amber-50" : ""
-      }`}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-[#344e70]">
-          {item.ruleId}: {item.ruleName}
-        </p>
+                        return (
+                          <div
+                            key={item.ruleId}
+                            className={`rounded-lg border p-4 ${isWarning ? "border-amber-500/50 bg-amber-50" : ""
+                              }`}
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <p className="text-sm font-semibold text-[#344e70]">
+                                {item.ruleId}: {item.ruleName}
+                              </p>
 
-        <Badge
-          variant="outline"
-          className={
-            isWarning
-              ? "border-amber-500/50 bg-amber-100 text-amber-800"
-              : item.passed
-              ? "border-green-500/40 bg-green-500/10 text-green-700"
-              : "border-red-500/40 bg-red-500/10 text-red-700"
-          }
-        >
-          {isWarning ? (
-            <>
-              <AlertTriangle className="mr-1 size-3" />
-              Passed with warning
-            </>
-          ) : item.passed ? (
-            "Passed"
-          ) : (
-            "Failed"
-          )}
-        </Badge>
-      </div>
+                              <Badge
+                                variant="outline"
+                                className={
+                                  isWarning
+                                    ? "border-amber-500/50 bg-amber-100 text-amber-800"
+                                    : item.passed
+                                      ? "border-green-500/40 bg-green-500/10 text-green-700"
+                                      : "border-red-500/40 bg-red-500/10 text-red-700"
+                                }
+                              >
+                                {isWarning ? (
+                                  <>
+                                    <AlertTriangle className="mr-1 size-3" />
+                                    Passed with warning
+                                  </>
+                                ) : item.passed ? (
+                                  "Passed"
+                                ) : (
+                                  "Failed"
+                                )}
+                              </Badge>
+                            </div>
 
-      <p
-        className={`mt-2 text-sm ${
-          isWarning ? "font-medium text-amber-800" : "text-muted-foreground"
-        }`}
-      >
-        {item.message}
-      </p>
+                            <p
+                              className={`mt-2 text-sm ${isWarning ? "font-medium text-amber-800" : "text-muted-foreground"
+                                }`}
+                            >
+                              {item.message}
+                            </p>
 
-      {(item.expected !== undefined || item.actual !== undefined) && (
-        <div className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
-          <div className="rounded-md bg-muted/50 p-2">
-            <p className="font-medium">Expected</p>
-            <p className="mt-1 break-words text-muted-foreground">
-              {item.expected ?? "Not provided"}
-            </p>
-          </div>
+                            {(item.expected !== undefined || item.actual !== undefined) && (
+                              <div className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
+                                <div className="rounded-md bg-muted/50 p-2">
+                                  <p className="font-medium">Expected</p>
+                                  <p className="mt-1 break-words text-muted-foreground">
+                                    {item.expected ?? "Not provided"}
+                                  </p>
+                                </div>
 
-          <div className={`rounded-md p-2 ${isWarning ? "bg-amber-100" : "bg-muted/50"}`}>
-            <p className="font-medium">Actual</p>
-            <p className={`mt-1 break-words ${isWarning ? "text-amber-800" : "text-muted-foreground"}`}>
-              {item.actual ?? "Not provided"}
-            </p>
-          </div>
-        </div>
-      )}
+                                <div className={`rounded-md p-2 ${isWarning ? "bg-amber-100" : "bg-muted/50"}`}>
+                                  <p className="font-medium">Actual</p>
+                                  <p className={`mt-1 break-words ${isWarning ? "text-amber-800" : "text-muted-foreground"}`}>
+                                    {item.actual ?? "Not provided"}
+                                  </p>
+                                </div>
+                              </div>
+                            )}
 
-      {!item.passed && (
-        <div className="mt-3 rounded-md border border-red-500/20 bg-red-500/5 p-3 text-sm">
-          <p className="font-medium text-red-700 dark:text-red-400">
-            Suggested action
-          </p>
-          <p className="mt-1 text-muted-foreground">
-            {item.suggestedAction ??
-              item.failureReason ??
-              "Review the corresponding validation rule and SBOM metadata."}
-          </p>
-        </div>
-      )}
-    </div>
-  );
-})}
+                            {!item.passed && (
+                              <div className="mt-3 rounded-md border border-red-500/20 bg-red-500/5 p-3 text-sm">
+                                <p className="font-medium text-red-700 dark:text-red-400">
+                                  Suggested action
+                                </p>
+                                <p className="mt-1 text-muted-foreground">
+                                  {item.suggestedAction ??
+                                    item.failureReason ??
+                                    "Review the corresponding validation rule and SBOM metadata."}
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   </>
                 )}
@@ -1409,6 +1443,32 @@ function SummaryItem({
       <p className="mt-1 break-words text-sm font-semibold">
         {value}
       </p>
+    </div>
+  );
+}
+
+function ExpandableDescription({ text }: { text: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const isLong = text.length > 140;
+
+  return (
+    <div>
+      <p
+        className={`text-sm text-muted-foreground ${expanded ? "" : "line-clamp-2"
+          }`}
+      >
+        {text}
+      </p>
+
+      {isLong && (
+        <button
+          type="button"
+          onClick={() => setExpanded((value) => !value)}
+          className="mt-1 text-xs font-medium text-primary hover:underline"
+        >
+          {expanded ? "View less" : "View more"}
+        </button>
+      )}
     </div>
   );
 }
