@@ -97,7 +97,8 @@ app.get(
 // SBOM routes
 app.use("/api/sboms", sbomRoutes);
 
+
 // Start server
-app.listen(PORT, () => {
-  console.log(`SBOM backend running on http://localhost:${PORT}`);
+app.listen(Number(PORT), "0.0.0.0", () => {
+  console.log(`SBOM backend running on port ${PORT}`);
 });

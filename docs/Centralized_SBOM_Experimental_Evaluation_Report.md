@@ -335,29 +335,25 @@ The experiment checked:
 
 This experiment provides evidence that SBOM-specific dependency relationships remain isolated for the tested distinct graph structures. It does not establish isolation under every possible concurrent workload or every graph configuration.
 
-### 3.10 SBOM deletion and recovery
+### 3.10 SBOM Replacement and Deletion Behaviour
 
-**Objective:** Verify that deleting an SBOM removes its graph data without incorrectly deleting components still referenced by another SBOM.
+**Objective:** Evaluate whether the system correctly removes previously stored SBOM graph data when a new SBOM is uploaded and whether the new SBOM is stored successfully.
 
-The experiment created two SBOM documents sharing a component.
+The current implementation follows a single-active-SBOM lifecycle. When a new SBOM is uploaded, previously stored SBOM graph data is deleted before the new document is processed and stored.
 
-The following operations were tested:
+The replacement test should verify the following operations:
 
-1. Create two SBOM documents.
-2. Store separate application components.
-3. Store a shared component.
-4. Verify the shared component is available to both SBOMs.
-5. Delete the first SBOM.
-6. Verify that its application component is removed.
-7. Verify that the shared component remains available to the second SBOM.
-8. Verify that the second SBOM's dependency relationship remains.
-9. Delete the second SBOM.
-10. Verify that its remaining components are removed.
-11. Attempt to delete the already deleted SBOM.
+1. Upload an initial SBOM and confirm that its components and dependency relationships are stored in Neo4j.
+2. Record the component identifiers and dependency relationships belonging to the initial SBOM.
+3. Upload a second SBOM containing a different set of components and dependencies.
+4. Verify that the previously stored SBOM graph data has been removed.
+5. Verify that the components and dependency relationships from the second SBOM have been stored correctly.
+6. Verify that dependency queries return the new SBOM data rather than stale data from the previous upload.
+7. Verify that the system handles a subsequent deletion or replacement operation according to its implemented behaviour.
 
-**Result: 19/19 assertions passed.**
+**Results:** To be completed using the output of the current implementation's replacement test. The number of passed and failed assertions must be taken from the actual test execution.
 
-The experiment demonstrates the expected deletion and shared-component lifecycle behaviour for the tested scenario.
+**Interpretation:** This experiment evaluates replacement of the active SBOM rather than simultaneous multi-SBOM management. It does not demonstrate shared-component retention across multiple SBOM documents.
 
 ### 3.11 CRA prototype validation
 
@@ -596,6 +592,143 @@ The observations are based on OSV responses at the time of testing and are speci
 **Conclusion**
 
 The version-boundary experiment provides additional evidence that the system can retrieve advisory-specific vulnerability information across different package versions and distinguish the presence of other advisories from the status of the originally selected advisories.
+
+### 3.16 Full-Package Vulnerability Scan Benchmark
+
+**Objective:** Evaluate the system's vulnerability detection and correlation behaviour across a broader set of package versions from Maven, npm, PyPI, and NuGet.
+
+Unlike the earlier advisory-specific ground-truth experiment, this benchmark evaluated 15 package-version entries and recorded the true-positive, false-positive, and false-negative findings returned by the full vulnerability scanning workflow.
+
+The experiment was executed using:
+
+```powershell
+npx tsx .\test\test-full-package-evaluation.ts
+```
+
+#### 3.16.1 Experimental dataset
+
+The benchmark included 15 package-version entries across four ecosystems.
+
+| Ecosystem | Package | Versions tested |
+|---|---|---|
+| Maven | log4j-core | 2.14.1, 2.15.0, 2.16.0, 2.17.1 |
+| Maven | spring-core | 5.3.17 |
+| npm | lodash | 4.17.15, 4.17.21 |
+| npm | minimist | 1.2.5 |
+| npm | express | 4.17.1 |
+| npm | qs | 6.5.2 |
+| PyPI | requests | 2.25.0 |
+| PyPI | urllib3 | 1.26.4 |
+| PyPI | pyyaml | 5.3.1 |
+| PyPI | jinja2 | 2.11.2 |
+| NuGet | Newtonsoft.Json | 12.0.1 |
+
+#### 3.16.2 Package-level evaluation results
+
+| Ecosystem | Package and version | TP | FP | FN |
+|---|---|---:|---:|---:|
+| Maven | log4j-core 2.14.1 | 8 | 2 | 0 |
+| Maven | log4j-core 2.15.0 | 7 | 2 | 0 |
+| Maven | log4j-core 2.16.0 | 6 | 2 | 0 |
+| Maven | log4j-core 2.17.1 | 4 | 2 | 0 |
+| Maven | spring-core 5.3.17 | 0 | 0 | 0 |
+| npm | lodash 4.17.15 | 5 | 0 | 0 |
+| npm | lodash 4.17.21 | 2 | 0 | 0 |
+| npm | minimist 1.2.5 | 1 | 0 | 0 |
+| npm | express 4.17.1 | 2 | 0 | 0 |
+| npm | qs 6.5.2 | 3 | 0 | 0 |
+| PyPI | requests 2.25.0 | 4 | 0 | 0 |
+| PyPI | urllib3 1.26.4 | 11 | 0 | 0 |
+| PyPI | pyyaml 5.3.1 | 1 | 0 | 0 |
+| PyPI | jinja2 2.11.2 | 5 | 0 | 0 |
+| NuGet | Newtonsoft.Json 12.0.1 | 1 | 0 | 0 |
+| **Total** | **15 entries** | **60** | **8** | **0** |
+
+The eight false-positive findings were associated with two CVE identifiers returned during the Log4j evaluations:
+
+- CVE-2026-34481
+- CVE-2026-49844
+
+Each identifier was classified as a false positive for the four tested Log4j versions.
+
+#### 3.16.3 Performance metrics
+
+The benchmark produced the following classification results:
+
+| Metric | Result |
+|---|---:|
+| True Positives (TP) | 60 |
+| False Positives (FP) | 8 |
+| False Negatives (FN) | 0 |
+| Precision | 88.24% |
+| Recall | 100.00% |
+| F1-score | 93.75% |
+
+The metrics were calculated as follows:
+
+\[
+Precision = \frac{TP}{TP+FP}
+\]
+
+\[
+Precision = \frac{60}{60+8}=88.24\%
+\]
+
+\[
+Recall = \frac{TP}{TP+FN}
+\]
+
+\[
+Recall = \frac{60}{60+0}=100\%
+\]
+
+\[
+F1 = 2 \times \frac{Precision \times Recall}{Precision+Recall}
+\]
+
+\[
+F1 = 93.75\%
+\]
+
+#### 3.16.4 NVD coverage observations
+
+The experiment demonstrated that NVD searches were performed for Log4j packages where verified CPE mappings were available.
+
+For the other tested packages, the execution output indicated that NVD searches were skipped because verified CPE mappings were unavailable.
+
+Consequently, the results should not be interpreted as equivalent NVD coverage across all four ecosystems. The availability of verified CPE mappings represents an important limitation in the current implementation.
+
+#### 3.16.5 Analysis and discussion
+
+The full-package benchmark provides a broader evaluation of the vulnerability detection workflow than the earlier selected advisory/version experiment.
+
+The system identified 60 true-positive findings without recording any false negatives in the evaluated dataset. However, eight false-positive findings were also recorded, all associated with the Log4j test cases.
+
+The resulting precision of 88.24% indicates that some returned findings require further validation against package-specific vulnerability applicability information.
+
+The recall of 100% demonstrates that all expected positive findings in this particular benchmark were detected. The F1-score of 93.75% provides a combined measure of precision and recall for the evaluated dataset.
+
+The Log4j results also demonstrate that the number of returned findings changes across package versions. Nevertheless, returned vulnerability records must be distinguished from confirmed package-specific exposure.
+
+#### 3.16.6 Limitations
+
+The experiment evaluated 15 package-version entries, which provides broader coverage than the earlier selected advisory/version dataset but remains a limited sample.
+
+Additional limitations include:
+
+- NVD searches were skipped for packages without verified CPE mappings.
+- Vulnerability information depends on the external NVD and OSV databases.
+- The eight false positives require further investigation.
+- The benchmark does not establish detection performance for every available package ecosystem.
+- The results do not independently establish whether a vulnerability is exploitable within a particular application configuration.
+
+#### 3.16.7 Conclusion
+
+The full-package evaluation demonstrated that the system can identify a substantial number of vulnerability findings across Maven, npm, PyPI, and NuGet packages.
+
+The experiment recorded 60 true positives, eight false positives, and no false negatives, resulting in 88.24% precision, 100% recall, and a 93.75% F1-score.
+
+These results provide a more realistic assessment of the current vulnerability detection implementation than relying exclusively on a small set of selected advisory/version cases. Further refinement of vulnerability correlation and verified package identification is required to reduce false-positive findings and improve detection reliability.
 
 ## 4. Consolidated Experimental Results
 

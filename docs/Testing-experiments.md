@@ -120,6 +120,60 @@ OSV testing also evaluated multiple Log4j versions:
 
 These experiments demonstrate that the system can retrieve and process vulnerability information from the tested vulnerability sources. Results represent the database responses available during testing.
 
+### 4.1 Full-Package Vulnerability Evaluation
+
+A further experiment was conducted to evaluate vulnerability detection across a broader selection of package versions.
+
+The experiment was executed using:
+
+```powershell
+npx tsx .\test\test-full-package-evaluation.ts
+```
+
+The test covered 15 package-version entries from Maven, npm, PyPI, and NuGet.
+
+**Overall results:**
+
+| Measurement | Result |
+|---|---:|
+| Packages evaluated | 15 |
+| True positives | 60 |
+| False positives | 8 |
+| False negatives | 0 |
+| Precision | 88.24% |
+| Recall | 100.00% |
+| F1-score | 93.75% |
+
+**Package-level results:**
+
+| Package | Version | TP | FP | FN |
+|---|---|---:|---:|---:|
+| log4j-core | 2.14.1 | 8 | 2 | 0 |
+| log4j-core | 2.15.0 | 7 | 2 | 0 |
+| log4j-core | 2.16.0 | 6 | 2 | 0 |
+| log4j-core | 2.17.1 | 4 | 2 | 0 |
+| spring-core | 5.3.17 | 0 | 0 | 0 |
+| lodash | 4.17.15 | 5 | 0 | 0 |
+| lodash | 4.17.21 | 2 | 0 | 0 |
+| minimist | 1.2.5 | 1 | 0 | 0 |
+| express | 4.17.1 | 2 | 0 | 0 |
+| qs | 6.5.2 | 3 | 0 | 0 |
+| requests | 2.25.0 | 4 | 0 | 0 |
+| urllib3 | 1.26.4 | 11 | 0 | 0 |
+| pyyaml | 5.3.1 | 1 | 0 | 0 |
+| jinja2 | 2.11.2 | 5 | 0 | 0 |
+| Newtonsoft.Json | 12.0.1 | 1 | 0 | 0 |
+
+The false-positive findings were associated with CVE-2026-34481 and CVE-2026-49844 in the Log4j evaluations.
+
+**Interpretation:**
+
+The results indicate that the system detected the expected positive findings in the evaluated dataset. However, the eight false positives demonstrate that vulnerability correlation still requires refinement.
+
+The experiment also revealed a limitation in NVD integration. Verified CPE mappings were available for the tested Log4j packages, while NVD searches were skipped for the other packages because verified mappings were unavailable.
+
+The results should therefore be interpreted as an evaluation of the current implementation under the tested conditions rather than proof of comprehensive vulnerability detection across all package ecosystems.
+
 ## 5. Multi-SBOM Isolation Testing
 
 An important requirement of a centralized SBOM management system is that dependency relationships belonging to one SBOM must not incorrectly influence another SBOM.
@@ -160,31 +214,35 @@ The experiment verified:
 
 The experiment demonstrated that the tested SBOM-specific dependency relationships remained isolated when two distinct dependency graphs were stored in the graph database.
 
-## 6. SBOM Deletion and Recovery Testing
+## 6. SBOM Deletion Testing
 
-The deletion experiment evaluated whether an SBOM could be removed without accidentally deleting components that were still referenced by another SBOM.
+The deletion experiment evaluated the system's ability to remove an individual SBOM and its associated graph data from the Neo4j database.
 
-Two SBOM documents were created with separate application components and a shared component.
+The test used two SBOM records, processed sequentially. SBOM A was stored and tested first. After its deletion, SBOM B was stored and evaluated independently.
 
 The experiment verified:
 
-- Creation of both SBOM documents.
-- Correct storage of their component relationships.
-- Removal of SBOM A.
-- Removal of components used exclusively by SBOM A.
-- Retention of the shared component while SBOM B still referenced it.
-- Preservation of SBOM B's dependency relationships.
-- Removal of SBOM B and its remaining exclusive components.
-- Handling of a deletion request for an already deleted SBOM.
+- Successful storage of SBOM A and its components.
+- Creation of SBOM A's dependency relationships.
+- Identification of Application A through dependency-based impact analysis.
+- Successful deletion of SBOM A.
+- Removal of Application A and its associated component data.
+- Removal of SBOM A's dependency relationships.
+- Correct handling of a repeated deletion request.
+- Successful storage and analysis of SBOM B after SBOM A had been deleted.
+- Successful deletion of SBOM B and its associated graph data.
 
 **Results:**
 
 | Measurement | Result |
 |---|---:|
-| Assertions passed | 19 |
+| Assertions passed | 16 |
 | Assertions failed | 0 |
+| Total assertions | 16 |
 
-The results demonstrate that the tested deletion process preserved shared components while they remained associated with another SBOM and removed them when no longer required.
+The experiment demonstrated that the individual SBOM deletion function successfully removed the tested SBOM records, associated components, and dependency relationships. It also demonstrated that a subsequent SBOM could be stored and analysed after the previous SBOM had been deleted.
+
+The experiment did not verify simultaneous multi-SBOM storage or shared-component retention between two concurrently stored SBOMs. These behaviours require separate testing.
 
 ## 7. Performance Experiment
 
