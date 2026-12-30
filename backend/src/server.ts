@@ -1,6 +1,9 @@
 
 import express from "express";
 import dotenv from "dotenv";
+import { loadEnvFile } from "node:process";
+
+loadEnvFile(".env.production");
 
 import sbomRoutes from "./routes/routes.js";
 
@@ -34,7 +37,9 @@ import {
   getSecurityReport,
 } from "./controllers/reportController.js";
 
-dotenv.config();
+dotenv.config({
+  path: process.env.NODE_ENV === "production" ? ".env.production" : ".env",
+});
 
 const app = express();
 

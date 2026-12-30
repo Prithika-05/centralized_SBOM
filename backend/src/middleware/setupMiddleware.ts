@@ -5,8 +5,13 @@ import cors from "cors";
 export function setupMiddleware(app: Express): void {
   const isProduction = process.env.NODE_ENV === "production";
 
+  const envOrigins = (process.env.FRONTEND_URL ?? "")
+    .split(",")
+    .map(url => url.trim())
+    .filter(Boolean);
+
   const configuredOrigins = [
-    process.env.FRONTEND_URL,
+    ...envOrigins,
     ...(isProduction ? [] : ["http://localhost:5173"])
   ];
 
@@ -32,7 +37,10 @@ export function setupMiddleware(app: Express): void {
         return callback(null, true);
       }
 
-      return callback(new Error("Origin not allowed by CORS"));
+      return callback(
+        new Error(`Origin not allowed by CORS: got "${origin}", allowed: [${allowedOrigins.join(", ")}]`)
+      );
+
     },
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
@@ -40,4 +48,5 @@ export function setupMiddleware(app: Express): void {
   }));
 
   app.use(express.json({ limit: "10mb" }));
+
 }
