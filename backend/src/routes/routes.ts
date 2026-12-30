@@ -19,7 +19,8 @@ const upload = multer({
   dest: "src/modules/sbom/uploads/",
 });
 
-router.post("/upload", upload.single("sbom"), async (req, res, next) => {
+
+router.post("/upload", upload.single("sbom"), async (req, res) => {
   if (!req.file) {
     return res.status(400).json({
       error: "No SBOM file uploaded",
@@ -28,14 +29,33 @@ router.post("/upload", upload.single("sbom"), async (req, res, next) => {
 
   try {
     // 1. Read uploaded file
-    const fileContent = fs.readFileSync(req.file.path, "utf-8");
+    const fileContent = fs
+      .readFileSync(req.file.path, "utf-8")
+      .replace(/^\uFEFF/, "");
 
-    // 2. Convert JSON text into an object
-    const sbomData = JSON.parse(fileContent);
+    // 2. Parse JSON separately
+    let sbomData: any;
 
+    try {
+      sbomData = JSON.parse(fileContent);
+    } catch (error) {
+      console.error("JSON parsing failed:", error);
+
+      return res.status(400).json({
+        error: "Invalid JSON SBOM file",
+        details:
+          error instanceof Error ? error.message : String(error),
+      });
+    }
 
     // 3. Detect SBOM format
     const format = detectSBOMFormat(sbomData);
+
+    if (format === "UNKNOWN") {
+      return res.status(400).json({
+        error: "Unsupported SBOM format",
+      });
+    }
 
     // 4. Validate SBOM
     const validation = validateSBOM(sbomData, format);
@@ -51,45 +71,53 @@ router.post("/upload", upload.single("sbom"), async (req, res, next) => {
     // 5. Parse SBOM
     const parsedSBOM = parseSBOM(sbomData, format);
 
-    // 6. Normalize parsed SBOM
+    // 6. Normalize SBOM
     const normalizedSBOM = normalizeSBOM(parsedSBOM);
 
-    // Delete previous SBOM data before storing the new SBOM.
+    // 7. Delete previous SBOM data
     await deleteAllSBOMs();
 
-    // Store the newly uploaded SBOM.
+    // 8. Store new SBOM
     const sbomId = await storeSBOM(normalizedSBOM);
 
-    // 7. Return result
-    res.json({
+    // 9. Return result
+    return res.status(200).json({
       message: "SBOM uploaded successfully",
       sbomId,
-
       format,
-
       validation: {
         valid: true,
       },
-
       parsedSBOM,
-
       normalizedSBOM,
-
       file: {
         originalName: req.file.originalname,
         storedName: req.file.filename,
         size: req.file.size,
-        path: req.file.path,
       },
     });
+
   } catch (error) {
     console.error("SBOM processing error:", error);
 
-    res.status(400).json({
-      error: "Invalid JSON SBOM file",
+    return res.status(500).json({
+      error: "SBOM processing failed",
+      details:
+        error instanceof Error ? error.message : String(error),
     });
+
+  } finally {
+    // Remove temporary uploaded file
+    if (req.file?.path) {
+      try {
+        fs.unlinkSync(req.file.path);
+      } catch (cleanupError) {
+        console.error("Temporary file cleanup failed:", cleanupError);
+      }
+    }
   }
 });
+
 
 
 router.delete("/:sbomId", async (req, res) => {
